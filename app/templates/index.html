@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import auction_card with context %}
+{% block title %}Live Auctions{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Bid on what you love. Sell what you don't need.</h1>
+    <p>Every bid is validated and locked inside Oracle: the highest valid bid wins when the timer ends,
+       and every action is audited.</p>
+    {% if not me %}<p style="margin-top:14px"><a class="btn btn-accent" href="{{ url_for('register') }}">Create a free account</a></p>{% endif %}
+  </div>
+  <div class="hero-stats">
+    <div><b>{{ auctions|length }}</b><span>live auctions</span></div>
+    <div><b>{{ auctions|sum(attribute='bid_count') }}</b><span>bids on live items</span></div>
+    <div><b>{{ upcoming|length }}</b><span>starting soon</span></div>
+  </div>
+</section>
+
+<div class="filters">
+  <a class="chip {{ 'active' if not cat }}" href="{{ url_for('index', q=q, sort=sort) }}">All categories</a>
+  {% for c in categories %}
+    <a class="chip {{ 'active' if cat == c.category_id }}" href="{{ url_for('index', category=c.category_id, q=q, sort=sort) }}">{{ icons.get(c.category_id) }} {{ c.name }}</a>
+  {% endfor %}
+  <form method="get" style="margin-left:auto">
+    {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+    {% if cat %}<input type="hidden" name="category" value="{{ cat }}">{% endif %}
+    <select name="sort" onchange="this.form.submit()">
+      <option value="ending" {{ 'selected' if sort=='ending' }}>Ending soonest</option>
+      <option value="newest" {{ 'selected' if sort=='newest' }}>Newly listed</option>
+      <option value="price_low" {{ 'selected' if sort=='price_low' }}>Price: low to high</option>
+      <option value="price_high" {{ 'selected' if sort=='price_high' }}>Price: high to low</option>
+      <option value="bids" {{ 'selected' if sort=='bids' }}>Most bids</option>
+    </select>
+  </form>
+</div>
+
+{% if q %}<p class="muted">Showing results for “<b>{{ q }}</b>” · <a href="{{ url_for('index') }}">clear search</a></p>{% endif %}
+
+{% if auctions %}
+  <div class="grid">
+    {% for a in auctions %}{{ auction_card(a, icons, watched) }}{% endfor %}
+  </div>
+{% else %}
+  <div class="empty">No live auctions match your search.</div>
+{% endif %}
+
+{% if upcoming and not q and not cat %}
+  <div class="section-title"><h2>Starting soon</h2></div>
+  <div class="grid">
+    {% for a in upcoming %}{{ auction_card(a, icons, watched) }}{% endfor %}
+  </div>
+{% endif %}
+
+{% if recent and not q and not cat %}
+  <div class="section-title"><h2>Recently sold</h2></div>
+  <div class="grid">
+    {% for a in recent %}{{ auction_card(a, icons) }}{% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

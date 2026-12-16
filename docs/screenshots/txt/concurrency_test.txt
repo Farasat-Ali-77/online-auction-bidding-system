@@ -1,0 +1,24 @@
+Auction #49: current price 3135000.0, 6 bids, increment 55000.0
+
+TEST 1 - two sessions submit the SAME amount at the SAME moment
+     session A: buyer 12 bids 3,190,000 -> REJECTED ORA-20015: Bid too low. Minimum allowed bid is Rs 3,245,000.
+     session B: buyer 13 bids 3,190,000 -> ACCEPTED bid_id=319
+  [PASS] exactly ONE of the two identical bids was accepted
+  [PASS] the other was rejected as too low (it saw the new price after the lock)
+
+TEST 2 - session A holds the lock (SELECT ... FOR UPDATE) for 3 seconds
+     session A locked auction #49
+     V$SESSION: sid 262 waiting on 'enq: TX - row lock contention', blocked by session 625
+  [PASS] session B is BLOCKED while A holds the row lock
+     session A ROLLBACK -> lock released
+     session B: ACCEPTED after waiting 3.0 s
+  [PASS] session B waited for the lock (> 2.5 s) and then its bid was accepted
+
+TEST 3 - 12 buyers bid at the same moment with different amounts
+     3 accepted, 9 rejected in 0.03 s
+  [PASS] BID_COUNT in AUCTIONS (11) = rows in BIDS (11)  -> no lost update
+  [PASS] CURRENT_PRICE (3,905,000) = highest bid in BIDS (3,905,000)
+  [PASS] accepted bids are strictly increasing in commit order
+  [PASS] every rejection was a validation error (bid too low), none crashed
+
+ALL CONCURRENCY CHECKS PASSED

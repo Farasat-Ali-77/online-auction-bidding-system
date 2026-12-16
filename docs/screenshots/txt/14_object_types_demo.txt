@@ -1,0 +1,266 @@
+-- =====================================================================
+-- 14_object_types_demo.sql	 Run as: AUCTION
+-- Course concepts (9) object types & member methods, (10) inheritance &
+-- overriding, (11) types of methods, (8) PL/SQL package functions.
+-- =====================================================================
+SET DEFINE OFF
+SET SERVEROUTPUT ON
+SET LINESIZE 200
+SET PAGESIZE 100
+COLUMN type_name      FORMAT A22
+COLUMN supertype_name FORMAT A14
+COLUMN method_name    FORMAT A20
+COLUMN method_type    FORMAT A8
+COLUMN overriding     FORMAT A10
+COLUMN instantiable   FORMAT A12
+COLUMN final	      FORMAT A6
+COLUMN obj_kind       FORMAT A22
+COLUMN description    FORMAT A100
+COLUMN current_price  FORMAT A16
+COLUMN min_next_bid   FORMAT 999,999,999
+COLUMN fee_if_sold    FORMAT 999,999,999
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	A. Type hierarchy (data dictionary)
+A. Type hierarchy (data dictionary)
+PROMPT ====================================================================
+====================================================================
+SELECT type_name, supertype_name, attributes, methods, instantiable, final
+  FROM user_types ORDER BY NVL(supertype_name, ' '), type_name;
+
+TYPE_NAME	       SUPERTYPE_NAME ATTRIBUTES    METHODS INSTANTIABLE FINAL
+---------------------- -------------- ---------- ---------- ------------ ------
+AUCTION_TYPE				      10	 10 NO		 NO
+NORMAL_AUCTION_TYPE    AUCTION_TYPE	      10	 13 YES 	 YES
+RESERVE_AUCTION_TYPE   AUCTION_TYPE	      11	 14 YES 	 YES
+
+
+SELECT type_name, method_name, method_type, overriding, instantiable
+  FROM user_type_methods
+ ORDER BY type_name, method_no;
+
+TYPE_NAME	       METHOD_NAME	    METHOD_T OVERRIDING INSTANTIABLE
+---------------------- -------------------- -------- ---------- ------------
+AUCTION_TYPE	       GET_HIGHEST_BID	    PUBLIC   NO 	YES
+AUCTION_TYPE	       GET_HIGHEST_BID_ID   PUBLIC   NO 	YES
+AUCTION_TYPE	       GET_HIGHEST_BIDDER   PUBLIC   NO 	YES
+AUCTION_TYPE	       IS_AUCTION_ACTIVE    PUBLIC   NO 	YES
+AUCTION_TYPE	       MIN_NEXT_BID	    PUBLIC   NO 	YES
+AUCTION_TYPE	       TIME_LEFT_MINUTES    PUBLIC   NO 	YES
+AUCTION_TYPE	       DETERMINE_WINNER     PUBLIC   NO 	NO
+AUCTION_TYPE	       DESCRIBE 	    PUBLIC   NO 	YES
+AUCTION_TYPE	       FORMAT_PKR	    PUBLIC   NO 	YES
+AUCTION_TYPE	       SORT_KEY 	    MAP      NO 	YES
+NORMAL_AUCTION_TYPE    GET_HIGHEST_BID	    PUBLIC   NO 	YES
+NORMAL_AUCTION_TYPE    GET_HIGHEST_BID_ID   PUBLIC   NO 	YES
+NORMAL_AUCTION_TYPE    GET_HIGHEST_BIDDER   PUBLIC   NO 	YES
+NORMAL_AUCTION_TYPE    IS_AUCTION_ACTIVE    PUBLIC   NO 	YES
+NORMAL_AUCTION_TYPE    MIN_NEXT_BID	    PUBLIC   NO 	YES
+NORMAL_AUCTION_TYPE    TIME_LEFT_MINUTES    PUBLIC   NO 	YES
+NORMAL_AUCTION_TYPE    DETERMINE_WINNER     PUBLIC   NO 	NO
+NORMAL_AUCTION_TYPE    DESCRIBE 	    PUBLIC   NO 	YES
+NORMAL_AUCTION_TYPE    FORMAT_PKR	    PUBLIC   NO 	YES
+NORMAL_AUCTION_TYPE    SORT_KEY 	    MAP      NO 	YES
+NORMAL_AUCTION_TYPE    NORMAL_AUCTION_TYPE  PUBLIC   NO 	YES
+NORMAL_AUCTION_TYPE    DETERMINE_WINNER     PUBLIC   YES	YES
+NORMAL_AUCTION_TYPE    DESCRIBE 	    PUBLIC   YES	YES
+RESERVE_AUCTION_TYPE   GET_HIGHEST_BID	    PUBLIC   NO 	YES
+RESERVE_AUCTION_TYPE   GET_HIGHEST_BID_ID   PUBLIC   NO 	YES
+RESERVE_AUCTION_TYPE   GET_HIGHEST_BIDDER   PUBLIC   NO 	YES
+RESERVE_AUCTION_TYPE   IS_AUCTION_ACTIVE    PUBLIC   NO 	YES
+RESERVE_AUCTION_TYPE   MIN_NEXT_BID	    PUBLIC   NO 	YES
+RESERVE_AUCTION_TYPE   TIME_LEFT_MINUTES    PUBLIC   NO 	YES
+RESERVE_AUCTION_TYPE   DETERMINE_WINNER     PUBLIC   NO 	NO
+RESERVE_AUCTION_TYPE   DESCRIBE 	    PUBLIC   NO 	YES
+RESERVE_AUCTION_TYPE   FORMAT_PKR	    PUBLIC   NO 	YES
+RESERVE_AUCTION_TYPE   SORT_KEY 	    MAP      NO 	YES
+RESERVE_AUCTION_TYPE   RESERVE_AUCTION_TYPE PUBLIC   NO 	YES
+RESERVE_AUCTION_TYPE   IS_RESERVE_MET	    PUBLIC   NO 	YES
+RESERVE_AUCTION_TYPE   DETERMINE_WINNER     PUBLIC   YES	YES
+RESERVE_AUCTION_TYPE   DESCRIBE 	    PUBLIC   YES	YES
+
+37 rows selected.
+
+
+PROMPT
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	B. Member methods called from PL/SQL (polymorphism / dynamic dispatch)
+B. Member methods called from PL/SQL (polymorphism / dynamic dispatch)
+PROMPT ====================================================================
+====================================================================
+DECLARE
+  v_obj auction_type;	   -- parent-type variable holds a NORMAL or RESERVE object
+BEGIN
+  FOR r IN (SELECT auction_id FROM (
+	      SELECT auction_id, auction_type,
+		     ROW_NUMBER() OVER (PARTITION BY auction_type, result ORDER BY auction_id) rn
+		FROM auctions WHERE status = 'CLOSED')
+	     WHERE rn = 1 ORDER BY auction_id) LOOP
+    v_obj := auction_pkg.get_auction(r.auction_id);
+    DBMS_OUTPUT.PUT_LINE(v_obj.describe());
+    DBMS_OUTPUT.PUT_LINE('   highest bid   : ' || auction_type.format_pkr(v_obj.get_highest_bid()));
+    DBMS_OUTPUT.PUT_LINE('   is active	   : ' || v_obj.is_auction_active());
+    DBMS_OUTPUT.PUT_LINE('   winning bid id: ' || NVL(TO_CHAR(v_obj.determine_winner()), 'NONE (no winner)'));
+    IF v_obj IS OF (reserve_auction_type) THEN
+      DBMS_OUTPUT.PUT_LINE('   reserve met   : ' || TREAT(v_obj AS reserve_auction_type).is_reserve_met());
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('');
+  END LOOP;
+END;
+/
+[NORMAL] Auction #1 "Leather Jacket (Genuine)" CLOSED, current Rs 23,000, 6 bid(s)
+highest bid   : Rs 23,000
+is active     : N
+winning bid id: 6
+[RESERVE Rs 370,000, met=N] Auction #4 "Yamaha YBR 125G 2023" CLOSED, current Rs 290,000, 6 bid(s)
+highest bid   : Rs 290,000
+is active     : N
+winning bid id: NONE (no winner)
+reserve met   : N
+[RESERVE Rs 69,000, met=N] Auction #25 "Xiaomi Redmi Note 13 Pro" CLOSED, current Rs 33,500, 0 bid(s)
+highest bid   : -
+is active     : N
+winning bid id: NONE (no winner)
+reserve met   : N
+[NORMAL] Auction #38 "Haier Refrigerator 18 cu ft" CLOSED, current Rs 66,500, 0 bid(s)
+highest bid   : -
+is active     : N
+winning bid id: NONE (no winner)
+
+PL/SQL procedure successfully completed.
+
+
+PROMPT
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	C. Overriding in action: SAME bids, DIFFERENT winner rule
+C. Overriding in action: SAME bids, DIFFERENT winner rule
+PROMPT ====================================================================
+====================================================================
+DECLARE
+  v_id	    NUMBER;
+  v_normal  normal_auction_type;
+  v_reserve reserve_auction_type;
+BEGIN
+  -- a reserve auction whose reserve price was NOT met
+  SELECT MIN(auction_id) INTO v_id FROM auctions WHERE result = 'RESERVE_NOT_MET';
+  v_reserve := reserve_auction_type(v_id);   -- user-defined CONSTRUCTOR
+  v_normal  := normal_auction_type(v_id);    -- same row viewed as a NORMAL auction
+  DBMS_OUTPUT.PUT_LINE('Auction ' || v_id || ', highest bid ' ||
+		       auction_type.format_pkr(v_reserve.get_highest_bid()) ||
+		       ', reserve ' || auction_type.format_pkr(v_reserve.reserve_price));
+  DBMS_OUTPUT.PUT_LINE('  NORMAL_AUCTION_TYPE.determine_winner	-> bid ' ||
+		       NVL(TO_CHAR(v_normal.determine_winner()), 'NULL'));
+  DBMS_OUTPUT.PUT_LINE('  RESERVE_AUCTION_TYPE.determine_winner -> bid ' ||
+		       NVL(TO_CHAR(v_reserve.determine_winner()), 'NULL (reserve not met)'));
+END;
+/
+Auction 4, highest bid Rs 290,000, reserve Rs 370,000
+NORMAL_AUCTION_TYPE.determine_winner  -> bid 26
+RESERVE_AUCTION_TYPE.determine_winner -> bid NULL (reserve not met)
+
+PL/SQL procedure successfully completed.
+
+
+PROMPT
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	D. Methods used inside SQL (STATIC, MEMBER, MAP ordering)
+D. Methods used inside SQL (STATIC, MEMBER, MAP ordering)
+PROMPT ====================================================================
+====================================================================
+SELECT auction_id,
+       auction_pkg.get_auction(auction_id).describe()	       AS description
+  FROM auctions WHERE status = 'ACTIVE' AND ROWNUM <= 6;
+
+AUCTION_ID DESCRIPTION
+---------- ----------------------------------------------------------------------------------------------------
+	48 [NORMAL] Auction #48 "Toyota Corolla GLi 2015" ACTIVE, current Rs 2,600,000, 5 bid(s)
+	47 [NORMAL] Auction #47 "Ray-Ban Aviator Sunglasses" ACTIVE, current Rs 15,000, 1 bid(s)
+	42 [NORMAL] Auction #42 "Signed Cricket Bat (1992 Squad)" ACTIVE, current Rs 250,000, 0 bid(s)
+	50 [NORMAL] Auction #50 "Mountain Bicycle 27.5"" ACTIVE, current Rs 57,000, 5 bid(s)
+	44 [RESERVE Rs 315,000, met=N] Auction #44 "Bridal Lehenga (Designer)" ACTIVE, current Rs 245,000, 2 bi
+	   d(s)
+
+	45 [NORMAL] Auction #45 "Designer Handbag" ACTIVE, current Rs 54,000, 5 bid(s)
+
+6 rows selected.
+
+
+SELECT a.auction_id,
+       auction_type.format_pkr(a.current_price) 		  AS current_price,
+       auction_pkg.get_auction(a.auction_id).min_next_bid()	  AS min_next_bid,
+       auction_pkg.get_auction(a.auction_id).time_left_minutes()  AS minutes_left,
+       auction_pkg.calculate_fee(a.current_price)		  AS fee_if_sold
+  FROM auctions a WHERE a.status = 'ACTIVE' AND ROWNUM <= 6;
+
+AUCTION_ID CURRENT_PRICE    MIN_NEXT_BID MINUTES_LEFT  FEE_IF_SOLD
+---------- ---------------- ------------ ------------ ------------
+	48 Rs 2,600,000        2,641,500	  537	    79,100
+	47 Rs 15,000		  15,300	  837	       700
+	42 Rs 250,000		 250,000	 1257	     8,600
+	50 Rs 57,000		  58,000	 1917	     2,380
+	44 Rs 245,000		 249,600	 2217	     8,450
+	45 Rs 54,000		  54,900	 2817	     2,260
+
+6 rows selected.
+
+
+PROMPT
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	E. Substitutable OBJECT TABLE holding both subtypes
+E. Substitutable OBJECT TABLE holding both subtypes
+PROMPT ====================================================================
+====================================================================
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE auction_snapshots PURGE'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+
+PL/SQL procedure successfully completed.
+
+CREATE TABLE auction_snapshots OF auction_type;
+
+Table created.
+
+
+-- one snapshot per closed auction; each row stores the real subtype
+BEGIN
+  FOR r IN (SELECT auction_id FROM auctions WHERE status = 'CLOSED' AND ROWNUM <= 8) LOOP
+    INSERT INTO auction_snapshots VALUES (auction_pkg.get_auction(r.auction_id));
+  END LOOP;
+  COMMIT;
+END;
+/
+
+PL/SQL procedure successfully completed.
+
+
+PROMPT Rows by actual subtype (IS OF / SYS_TYPEID), ordered with the MAP method:
+Rows by actual subtype (IS OF / SYS_TYPEID), ordered with the MAP method:
+SELECT s.auction_id,
+       CASE WHEN VALUE(s) IS OF (ONLY reserve_auction_type) THEN 'RESERVE_AUCTION_TYPE'
+	    ELSE 'NORMAL_AUCTION_TYPE' END		    AS obj_kind,
+       s.current_price,
+       TREAT(VALUE(s) AS reserve_auction_type).reserve_price AS reserve_price
+  FROM auction_snapshots s
+ ORDER BY VALUE(s);
+
+AUCTION_ID OBJ_KIND		  CURRENT_PRICE RESERVE_PRICE
+---------- ---------------------- ------------- -------------
+	38 NORMAL_AUCTION_TYPE	     ##########
+	 3 NORMAL_AUCTION_TYPE	     ##########
+	10 NORMAL_AUCTION_TYPE	     ##########
+	34 NORMAL_AUCTION_TYPE	     ##########
+	 2 NORMAL_AUCTION_TYPE	     ##########
+	24 NORMAL_AUCTION_TYPE	     ##########
+	35 RESERVE_AUCTION_TYPE      ##########        183500
+	18 NORMAL_AUCTION_TYPE	     ##########
+
+8 rows selected.
+

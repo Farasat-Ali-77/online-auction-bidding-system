@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="auth card" style="max-width:560px">
+  <h1>Create an account</h1>
+  <p class="muted small">Validation runs in <code>APP_PKG.REGISTER_USER</code> and in table constraints.</p>
+  <form method="post">
+    <label>I want to</label>
+    <div class="row">
+      <label class="chip" style="margin:0;font-weight:500"><input type="radio" name="role" value="BUYER" style="width:auto" {{ 'checked' if form.get('role','BUYER')=='BUYER' }}> Buy (bid on items)</label>
+      <label class="chip" style="margin:0;font-weight:500"><input type="radio" name="role" value="SELLER" style="width:auto" {{ 'checked' if form.get('role')=='SELLER' }}> Sell (list items)</label>
+    </div>
+    <label for="full_name">Full name</label>
+    <input id="full_name" name="full_name" value="{{ form.get('full_name','') }}" required>
+    <div class="row">
+      <div><label for="email">Email</label><input id="email" type="email" name="email" value="{{ form.get('email','') }}" required></div>
+      <div><label for="phone">Phone</label><input id="phone" name="phone" value="{{ form.get('phone','') }}" placeholder="0300-1234567"></div>
+    </div>
+    <label for="city">City</label>
+    <select id="city" name="city">{% for c in cities %}<option value="{{ c }}" {{ 'selected' if form.get('city')==c }}>{{ c|title }}</option>{% endfor %}</select>
+    <div class="row">
+      <div><label for="password">Password</label><input id="password" type="password" name="password" required minlength="6"></div>
+      <div><label for="confirm">Confirm password</label><input id="confirm" type="password" name="confirm" required></div>
+    </div>
+    <p class="mt"><button class="btn btn-block" type="submit">Create account</button></p>
+  </form>
+  <p class="small">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+</div>
+{% endblock %}

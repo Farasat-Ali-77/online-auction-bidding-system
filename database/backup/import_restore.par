@@ -1,0 +1,12 @@
+# Data Pump IMPORT parameter file - restore the schema backup into AUCTION_RESTORE
+directory=AUCTION_DP_DIR
+dumpfile=auction_schema.dmp
+logfile=auction_restore_import.log
+remap_schema=AUCTION:AUCTION_RESTORE
+# new object identifiers for the object types (same database, different schema)
+transform=OID:N
+# scheduler jobs and database links are site-specific: not restored into the copy
+exclude=PROCOBJ
+exclude=DB_LINK
+exclude=VIEW:"IN ('V_AUCTIONS_GLOBAL','V_USERS_GLOBAL')"
+exclude=TABLE:"= 'AUCTION_SNAPSHOTS'"

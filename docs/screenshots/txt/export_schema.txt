@@ -1,0 +1,64 @@
+
+Export: Release 21.0.0.0.0 - Production on Thu Dec 17 01:11:56 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+Connected to: Oracle Database 21c Express Edition Release 21.0.0.0.0 - Production
+Starting "SYSTEM"."SYS_EXPORT_SCHEMA_01":  system/********@//localhost:1521/XEPDB1 schemas=AUCTION directory=AUCTION_DP_DIR dumpfile=auction_schema.dmp logfile=auction_schema_export.log reuse_dumpfiles=YES 
+Processing object type SCHEMA_EXPORT/TABLE/TABLE_DATA
+Processing object type SCHEMA_EXPORT/PACKAGE/PACKAGE_BODY
+Processing object type SCHEMA_EXPORT/TABLE/INDEX/STATISTICS/INDEX_STATISTICS
+Processing object type SCHEMA_EXPORT/TABLE/INDEX/STATISTICS/FUNCTIONAL_INDEX/INDEX_STATISTICS
+Processing object type SCHEMA_EXPORT/TABLE/STATISTICS/TABLE_STATISTICS
+Processing object type SCHEMA_EXPORT/STATISTICS/MARKER
+Processing object type SCHEMA_EXPORT/USER
+Processing object type SCHEMA_EXPORT/SYSTEM_GRANT
+Processing object type SCHEMA_EXPORT/ROLE_GRANT
+Processing object type SCHEMA_EXPORT/DEFAULT_ROLE
+Processing object type SCHEMA_EXPORT/TABLESPACE_QUOTA
+Processing object type SCHEMA_EXPORT/PRE_SCHEMA/PROCACT_SCHEMA
+Processing object type SCHEMA_EXPORT/DB_LINK
+Processing object type SCHEMA_EXPORT/TYPE/TYPE_SPEC
+Processing object type SCHEMA_EXPORT/TABLE/TABLE
+Processing object type SCHEMA_EXPORT/TABLE/COMMENT
+Processing object type SCHEMA_EXPORT/TABLE/IDENTITY_COLUMN
+Processing object type SCHEMA_EXPORT/PACKAGE/PACKAGE_SPEC
+Processing object type SCHEMA_EXPORT/PACKAGE/COMPILE_PACKAGE/PACKAGE_SPEC/ALTER_PACKAGE_SPEC
+Processing object type SCHEMA_EXPORT/VIEW/VIEW
+Processing object type SCHEMA_EXPORT/TYPE/TYPE_BODY
+Processing object type SCHEMA_EXPORT/TABLE/INDEX/INDEX
+Processing object type SCHEMA_EXPORT/TABLE/INDEX/FUNCTIONAL_INDEX/INDEX
+Processing object type SCHEMA_EXPORT/TABLE/CONSTRAINT/CONSTRAINT
+Processing object type SCHEMA_EXPORT/TABLE/CONSTRAINT/REF_CONSTRAINT
+Processing object type SCHEMA_EXPORT/TABLE/TRIGGER
+Processing object type SCHEMA_EXPORT/TABLE/POST_TABLE_ACTION
+Processing object type SCHEMA_EXPORT/MATERIALIZED_VIEW
+Processing object type SCHEMA_EXPORT/TABLE/MATERIALIZED_VIEW_LOG
+Processing object type SCHEMA_EXPORT/POST_SCHEMA/PROCOBJ
+. . exported "AUCTION"."AUDIT_LOG"                       33.03 KB     240 rows
+. . exported "AUCTION"."PRODUCTS"                        25.13 KB      71 rows
+. . exported "AUCTION"."USERS"                           16.96 KB      35 rows
+. . exported "AUCTION"."AUCTIONS"                        16.54 KB      63 rows
+. . exported "AUCTION"."PAYMENTS"                        11.88 KB      28 rows
+. . exported "AUCTION"."DELIVERIES"                      9.859 KB      27 rows
+. . exported "AUCTION"."REVIEWS"                         9.023 KB      22 rows
+. . exported "AUCTION"."BIDS":"SYS_P1288"                9.132 KB      76 rows
+. . exported "AUCTION"."BIDS":"SYS_P1292"                9.078 KB      73 rows
+. . exported "AUCTION"."BIDS":"SYS_P1291"                8.492 KB      51 rows
+. . exported "AUCTION"."BIDS":"SYS_P1290"                8.328 KB      44 rows
+. . exported "AUCTION"."BIDS":"SYS_P1293"                7.953 KB      29 rows
+. . exported "AUCTION"."BIDS":"SYS_P1287"                7.578 KB      14 rows
+. . exported "AUCTION"."BIDS":"SYS_P1289"                7.476 KB      10 rows
+. . exported "AUCTION"."WATCHLIST"                       6.835 KB      53 rows
+. . exported "AUCTION"."CATEGORIES"                      6.468 KB      10 rows
+. . exported "AUCTION"."AUCTION_SNAPSHOTS"               12.81 KB       8 rows
+. . exported "AUCTION"."BIDS":"P_BIDS_BEFORE_2026"           0 KB       0 rows
+. . exported "AUCTION"."MLOG$_CATEGORIES"                    0 KB       0 rows
+. . exported "AUCTION"."MV_AUCTION_STATS"                10.23 KB      28 rows
+Master table "SYSTEM"."SYS_EXPORT_SCHEMA_01" successfully loaded/unloaded
+******************************************************************************
+Dump file set for SYSTEM.SYS_EXPORT_SCHEMA_01 is:
+  D:\DBA LAB PROJECT\DATABASE\BACKUP\DUMPS\AUCTION_SCHEMA.DMP
+Job "SYSTEM"."SYS_EXPORT_SCHEMA_01" successfully completed at Thu Dec 17 01:16:14 2026 elapsed 0 00:04:09
+

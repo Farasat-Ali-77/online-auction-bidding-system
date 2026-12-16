@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, type_badge, thumb with context %}
+{% block title %}{{ a.product_name }}{% endblock %}
+{% block content %}
+<p class="small muted"><a href="{{ url_for('index') }}">Auctions</a> › <a href="{{ url_for('index', category=a.category_id) }}">{{ a.category_name }}</a> › Auction #{{ a.auction_id }}</p>
+
+<div class="split">
+  <div>
+    {{ thumb(a, icons, 'detail-media') }}
+    <div class="card">
+      <h1>{{ a.product_name }}</h1>
+      <p>{{ type_badge(a.auction_type) }} {{ status_badge(a.status, a.result) }}
+         <span class="badge b-normal">{{ a.item_condition }}</span></p>
+      <p>{{ a.description or 'No description.' }}</p>
+      <dl class="kv">
+        <dt>Seller</dt><dd><a href="{{ url_for('seller_profile', seller_id=a.seller_id) }}">{{ a.seller_name }}</a>
+          · {{ a.seller_city|title }} {% if rating %}<span class="stars">★</span> {{ rating }}/5{% endif %}</dd>
+        <dt>Category</dt><dd>{{ a.category_name }}</dd>
+        <dt>Starting price</dt><dd>{{ a.start_price|pkr }}</dd>
+        <dt>Bid increment</dt><dd>{{ a.min_increment|pkr }}</dd>
+        {% if a.auction_type == 'RESERVE' %}
+        <dt>Reserve price</dt><dd>{% if a.status == 'CLOSED' or (me and me.id == a.seller_id) %}{{ a.reserve_price|pkr }}{% else %}Hidden{% endif %}
+          {% if a.current_price >= a.reserve_price and a.bid_count > 0 %}<span class="badge b-sold">Reserve met</span>{% elif a.status == 'CLOSED' %}<span class="badge b-reserve">Reserve not met</span>{% else %}<span class="badge b-reserve">Reserve not met yet</span>{% endif %}</dd>
+        {% endif %}
+        <dt>Starts</dt><dd>{{ a.start_time|dt }}</dd>
+        <dt>Ends</dt><dd>{{ a.end_time|dt }}</dd>
+        <dt>Watchers</dt><dd>{{ watchers }}</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>Bid history <span class="muted small">({{ bids|length }} bids, highest first)</span></h2>
+      {% if bids %}
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>Bidder</th><th class="num">Amount</th><th>Time</th></tr>
+        {% for b in bids %}
+        <tr class="{{ 'leader' if loop.first }}">
+          <td>{{ b.bid_rank }}</td>
+          <td>{{ b.bidder_name }}{% if me and me.id == b.bidder_id %} <span class="badge b-scheduled">you</span>{% endif %}
+              {% if loop.first %}<span class="badge b-lead">{{ 'WINNER' if a.result == 'SOLD' else 'HIGHEST' }}</span>{% endif %}</td>
+          <td class="num"><b>{{ b.bid_amount|pkr }}</b></td>
+          <td class="small muted">{{ b.bid_time|dt('%d %b %Y, %I:%M:%S %p') }}</td>
+        </tr>
+        {% endfor %}
+      </table></div>
+      {% else %}<div class="empty">No bids yet. Be the first!</div>{% endif %}
+    </div>
+  </div>
+
+  <aside>
+    <div class="price-box">
+      <div class="muted small">{{ 'Final price' if a.status == 'CLOSED' else 'Current price' }}</div>
+      <div class="price-big" id="live-price">{{ a.current_price|pkr }}</div>
+      <div class="muted small"><span id="live-bids">{{ a.bid_count }}</span> bids</div>
+
+      {% if a.status in ('ACTIVE','SCHEDULED') %}
+        {% if a.start_time > now %}
+          <p class="mt"><b>Starts in</b> <span class="countdown" data-end="{{ a.start_time.isoformat() }}">{{ a.start_time|timeleft }}</span></p>
+        {% else %}
+          <p class="mt"><b>Time left</b> <span class="countdown" data-end="{{ a.end_time.isoformat() }}">{{ a.end_time|timeleft }}</span></p>
+        {% endif %}
+
+        {% if is_open %}
+          {% if me and me.role == 'BUYER' %}
+            <form method="post" action="{{ url_for('place_bid', auction_id=a.auction_id) }}">
+              <label for="bid-amount">Your bid (minimum <span id="live-min">{{ a.min_next_bid|pkr }}</span>)</label>
+              <div class="bid-input">
+                <input id="bid-amount" type="number" name="amount" step="any" min="{{ a.min_next_bid }}" value="{{ a.min_next_bid|int }}" required>
+                <button class="btn btn-accent" type="submit">Place bid</button>
+              </div>
+              {% if my_top %}<p class="small mt mb0">Your highest bid: <b>{{ my_top|pkr }}</b>
+                {% if my_top == a.current_price %}<span class="badge b-lead">You are leading</span>{% else %}<span class="badge b-outbid">Outbid</span>{% endif %}</p>{% endif %}
+            </form>
+          {% elif me and me.id == a.seller_id %}
+            <p class="flash flash-info mt">This is your auction. Sellers cannot bid on their own items.</p>
+          {% elif not me %}
+            <p class="mt"><a class="btn btn-block" href="{{ url_for('login', next=request.path) }}">Log in to bid</a></p>
+          {% else %}
+            <p class="flash flash-info mt">Only buyer accounts can place bids.</p>
+          {% endif %}
+        {% endif %}
+      {% elif a.status == 'CLOSED' %}
+        <p class="mt">{% if a.result == 'SOLD' %}🏆 Won by <b>{{ a.winner_name }}</b>
+           {% elif a.result == 'RESERVE_NOT_MET' %}Reserve price was not met: <b>no winner</b>.
+           {% else %}Auction ended with <b>no bids</b>.{% endif %}</p>
+        <p class="small muted">Closed {{ a.closed_at|dt }}</p>
+      {% else %}
+        <p class="mt">This auction was cancelled.</p>
+      {% endif %}
+
+      {% if me %}
+        <form method="post" action="{{ url_for('toggle_watch', auction_id=a.auction_id) }}" class="mt">
+          <button class="btn btn-light btn-block" type="submit">{{ '★ Remove from watchlist' if watching else '☆ Add to watchlist' }}</button>
+        </form>
+      {% endif %}
+      {% if me and (me.id == a.seller_id or me.role == 'ADMIN') and a.status in ('ACTIVE','SCHEDULED') %}
+        <form method="post" action="{{ url_for('cancel_auction', auction_id=a.auction_id) }}" class="mt" data-confirm="Cancel this auction?">
+          <button class="btn btn-danger btn-block btn-sm" type="submit">Cancel auction</button>
+        </form>
+      {% endif %}
+      {% if me and me.role == 'ADMIN' and a.status in ('ACTIVE','SCHEDULED') %}
+        <form method="post" action="{{ url_for('admin_force_close', auction_id=a.auction_id) }}" class="mt" data-confirm="Close this auction now and declare the winner?">
+          <button class="btn btn-block btn-sm" type="submit">Close now &amp; declare winner</button>
+        </form>
+      {% endif %}
+    </div>
+    <p class="small muted mt">Bids are validated by <code>AUCTION_PKG.PLACE_BID</code>: the auction row is locked with
+      <code>SELECT … FOR UPDATE</code> so two simultaneous bids can never both win against an old price.
+      The price on this page refreshes automatically every 5 seconds.</p>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script>startLivePrice({{ a.auction_id }});</script>{% endblock %}

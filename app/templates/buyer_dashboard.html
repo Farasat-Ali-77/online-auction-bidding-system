@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, auction_card, mini with context %}
+{% block title %}My Bids{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My bids</h1><p class="muted">Track your bids, auctions you won, payments and deliveries.</p></div>
+  <a class="btn" href="{{ url_for('index') }}">Browse auctions</a></div>
+
+<div class="stats">
+  <div class="stat"><b>{{ stats.total_bids }}</b><span>bids placed</span></div>
+  <div class="stat"><b>{{ stats.auctions }}</b><span>auctions joined</span></div>
+  <div class="stat"><b>{{ won|length }}</b><span>auctions won</span></div>
+  <div class="stat"><b>{{ watch|length }}</b><span>on watchlist</span></div>
+</div>
+
+<h2>Auctions I won</h2>
+{% if won %}
+<div class="table-wrap"><table>
+  <tr><th>Item</th><th class="num">Price</th><th>Seller</th><th>Payment</th><th>Delivery</th><th>Review</th></tr>
+  {% for w in won %}
+  <tr>
+    <td><a href="{{ url_for('auction_detail', auction_id=w.auction_id) }}">{{ mini(w, icons) }}{{ w.product_name }}</a>
+        <div class="small muted">ended {{ w.end_time|dt('%d %b %Y') }}</div></td>
+    <td class="num"><b>{{ w.current_price|pkr }}</b></td>
+    <td><a href="{{ url_for('seller_profile', seller_id=w.seller_id) }}">{{ w.seller_name }}</a></td>
+    <td>{% if w.payment_status == 'PENDING' %}<a class="btn btn-ok btn-sm" href="{{ url_for('pay', payment_id=w.payment_id) }}">Pay now</a>
+        {% else %}<span class="badge b-{{ w.payment_status|lower }}">{{ w.payment_status }}</span>
+        <div class="small muted">{{ (w.payment_method or '').replace('_',' ')|title }} · {{ w.transaction_ref }}</div>{% endif %}</td>
+    <td>{% if w.delivery_status %}<span class="badge b-{{ w.delivery_status|lower }}">{{ w.delivery_status }}</span>
+        <div class="small muted">{{ w.tracking_note }}</div>{% else %}<span class="muted">-</span>{% endif %}</td>
+    <td>{% if w.reviewed %}<span class="badge b-sold">Reviewed</span>
+        {% elif w.payment_status == 'PAID' %}
+        <form method="post" action="{{ url_for('review', auction_id=w.auction_id) }}" style="display:flex;gap:6px">
+          <select name="rating" style="width:70px">{% for i in [5,4,3,2,1] %}<option>{{ i }}</option>{% endfor %}</select>
+          <input name="comments" placeholder="Comment" style="min-width:120px">
+          <button class="btn btn-sm" type="submit">Rate</button>
+        </form>{% else %}<span class="muted small">after payment</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<div class="empty">You have not won any auctions yet.</div>{% endif %}
+
+<h2 class="mt">My bidding activity</h2>
+{% if my_bids %}
+<div class="table-wrap"><table>
+  <tr><th>Item</th><th>Status</th><th class="num">My highest bid</th><th class="num">Current price</th><th>My bids</th><th>Ends / ended</th></tr>
+  {% for b in my_bids %}
+  <tr>
+    <td><a href="{{ url_for('auction_detail', auction_id=b.auction_id) }}">{{ mini(b, icons) }}{{ b.product_name }}</a></td>
+    <td>{% if b.status == 'ACTIVE' %}{% if b.leading == 'Y' %}<span class="badge b-lead">LEADING</span>{% else %}<span class="badge b-outbid">OUTBID</span>{% endif %}
+        {% elif b.winner_id == me.id %}<span class="badge b-sold">WON</span>
+        {% elif b.result == 'SOLD' %}<span class="badge b-outbid">LOST</span>
+        {% else %}{{ status_badge(b.status, b.result) }}{% endif %}</td>
+    <td class="num">{{ b.my_max|pkr }}</td>
+    <td class="num"><b>{{ b.current_price|pkr }}</b></td>
+    <td>{{ b.my_bids }}</td>
+    <td class="small">{% if b.status == 'ACTIVE' %}<span class="timer" data-end="{{ b.end_time.isoformat() }}"></span>{% else %}{{ b.end_time|dt('%d %b %Y') }}{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<div class="empty">You have not placed any bids yet.</div>{% endif %}
+
+<h2 class="mt">Watchlist</h2>
+{% if watch %}<div class="grid">{% for a in watch %}{{ auction_card(a, icons) }}{% endfor %}</div>
+{% else %}<div class="empty">Your watchlist is empty. Use “☆ Add to watchlist” on any auction.</div>{% endif %}
+{% endblock %}

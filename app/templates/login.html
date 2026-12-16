@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="auth card">
+  <h1>Log in</h1>
+  <form method="post">
+    <label for="email">Email</label>
+    <input id="email" type="email" name="email" value="{{ email }}" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" type="password" name="password" required>
+    <p class="mt"><button class="btn btn-block" type="submit">Log in</button></p>
+  </form>
+  <p class="small">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+  <div class="demo-logins">
+    <b>Demo accounts</b><br>
+    Admin: <code>admin@example.com</code> / <code>admin123</code><br>
+    Seller: <code>ali.raza@example.com</code> / <code>pass123</code><br>
+    Buyer: <code>ahmed.hassan@example.com</code> / <code>pass123</code>
+  </div>
+</div>
+{% endblock %}

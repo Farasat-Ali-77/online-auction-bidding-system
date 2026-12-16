@@ -1,0 +1,22 @@
+-- =====================================================================
+-- 15_data_extraction.sql      Run as: AUCTION, from the "database" folder
+--   sqlplus auction/auction123@//localhost:1521/XEPDB1 @15_data_extraction.sql
+-- Course concept (3): DATA EXTRACTION
+--   * SQL*Plus CSV markup + SPOOL -> CSV files in database\exports
+--   * JSON extraction with SQL/JSON functions (for other applications)
+--   * Data Pump extraction with a QUERY filter: backup\export_closed_auctions.bat
+-- =====================================================================
+SET DEFINE OFF
+SET FEEDBACK OFF
+SET TERMOUT OFF
+SET FEEDBACK ON
+SET HEADING ON
+SET PAGESIZE 100
+PROMPT
+
+PROMPT Extraction finished. Files written to database\exports :
+Extraction finished. Files written to database\exports :
+HOST dir exports
+bid_history.csv		payments.csv	     sold_auctions.json
+completed_auctions.csv	seller_activity.csv  users.csv
+

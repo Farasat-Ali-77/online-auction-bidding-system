@@ -1,0 +1,10 @@
+# Data Pump parameter file - DATA EXTRACTION with a QUERY filter
+# Exports only CLOSED auctions and only the bids that belong to them.
+tables=AUCTION.AUCTIONS,AUCTION.BIDS,AUCTION.PAYMENTS
+directory=AUCTION_DP_DIR
+dumpfile=closed_auctions.dmp
+logfile=closed_auctions_export.log
+reuse_dumpfiles=YES
+content=DATA_ONLY
+query=AUCTION.AUCTIONS:"WHERE status = 'CLOSED'"
+query=AUCTION.BIDS:"WHERE auction_id IN (SELECT auction_id FROM auction.auctions WHERE status = 'CLOSED')"

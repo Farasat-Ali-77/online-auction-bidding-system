@@ -1,0 +1,50 @@
+{% macro status_badge(status, result=None) -%}
+  {% if result == 'SOLD' %}<span class="badge b-sold">SOLD</span>
+  {% elif result == 'RESERVE_NOT_MET' %}<span class="badge b-reserve">RESERVE NOT MET</span>
+  {% elif result == 'NO_BIDS' %}<span class="badge b-closed">NO BIDS</span>
+  {% else %}<span class="badge b-{{ (status or '')|lower }}">{{ status }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro type_badge(t) -%}
+  <span class="badge {{ 'b-reserve' if t == 'RESERVE' else 'b-normal' }}">{{ t }}</span>
+{%- endmacro %}
+
+{% macro thumb(a, icons, cls='a-thumb') -%}
+  <div class="{{ cls }}{{ ' has-img' if a.image_url else '' }}">
+    {% if a.image_url %}<img src="{{ a.image_url }}" alt="{{ a.product_name }}" loading="lazy" referrerpolicy="no-referrer"
+         data-fallback="{{ icons.get(a.category_id, '📦') }}"
+         onerror="this.parentNode.classList.remove('has-img'); this.outerHTML = this.dataset.fallback;">
+    {% else %}{{ icons.get(a.category_id, '📦') }}{% endif %}
+    {{ caller() if caller else '' }}
+  </div>
+{%- endmacro %}
+
+{# small square picture for table rows #}
+{% macro mini(item, icons) -%}
+  <span class="mini">{% if item.image_url %}<img src="{{ item.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer"
+    data-fallback="{{ icons.get(item.category_id, '📦') }}" onerror="this.outerHTML = this.dataset.fallback;">{% else %}{{ icons.get(item.category_id, '📦') }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro auction_card(a, icons, watched=()) -%}
+  <a class="a-card" href="{{ url_for('auction_detail', auction_id=a.auction_id) }}" style="text-decoration:none">
+    {% call thumb(a, icons) %}
+      <span class="corner">{{ type_badge(a.auction_type) }}</span>
+      {% if a.auction_id in watched %}<span class="corner-r badge b-scheduled">★ Watching</span>{% endif %}
+    {% endcall %}
+    <div class="a-body">
+      <div class="a-meta">{{ a.category_name }} · {{ a.item_condition|title }} · {{ a.seller_city|title }}</div>
+      <div class="a-title">{{ a.product_name }}</div>
+      <div class="a-price">{{ a.current_price|pkr }}</div>
+      <div class="a-foot">
+        <span class="muted">{{ a.bid_count }} bid{{ '' if a.bid_count == 1 else 's' }}</span>
+        {% if a.status == 'SCHEDULED' and a.start_time > now %}
+          <span class="muted">Starts {{ a.start_time|dt('%d %b, %I:%M %p') }}</span>
+        {% elif a.status in ('ACTIVE','SCHEDULED') %}
+          <span class="timer" data-end="{{ a.end_time.isoformat() }}">{{ a.end_time|timeleft }}</span>
+        {% else %}
+          {{ status_badge(a.status, a.result) }}
+        {% endif %}
+      </div>
+    </div>
+  </a>
+{%- endmacro %}

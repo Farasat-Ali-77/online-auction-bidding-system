@@ -1,0 +1,48 @@
+SELECT auction_id, product_name, category_name, seller_name, auction_type, result,
+       start_price, reserve_price, final_price, bid_count, winner_name,
+       TO_CHAR(end_time, 'YYYY-MM-DD HH24:MI') AS end_time, payment_status, delivery_status
+  FROM v_completed_auctions ORDER BY auction_id;
+
+"AUCTION_ID","PRODUCT_NAME","CATEGORY_NAME","SELLER_NAME","AUCTION_TYPE","RESULT","START_PRICE","RESERVE_PRICE","FINAL_PRICE","BID_COUNT","WINNER_NAME","END_TIME","PAYMENT_STATUS","DELIVERY_STATUS"
+1,"Leather Jacket (Genuine)","Fashion","Hamza Sheikh","NORMAL","SOLD",18800,,23000,6,"Ahmed Hassan","2026-10-17 08:09","PAID","DELIVERED"
+2,"DJI Mini 3 Drone","Electronics","Hira Siddiqui","NORMAL","SOLD",100000,,114000,5,"Talha Anwar","2026-07-05 20:09","PAID","DELIVERED"
+3,"Antique Mughal Brass Vase","Collectibles & Art","Bilal Ahmed","NORMAL","SOLD",62000,,77000,9,"Waqas Haider","2026-07-04 04:09","PAID","DELIVERED"
+4,"Yamaha YBR 125G 2023","Vehicles","Sana Tariq","RESERVE","RESERVE_NOT_MET",225000,370000,290000,6,,"2026-11-16 09:09",,
+5,"Honda CD 70 2022","Vehicles","Zain Abbas","NORMAL","SOLD",65000,,90500,10,"Maham Zafar","2026-09-15 04:09","PAID","DELIVERED"
+6,"Infinix Zero 30","Mobile Phones","Mariam Javed","NORMAL","SOLD",30000,,35600,5,"Talha Anwar","2026-09-25 17:09","PAID","DELIVERED"
+7,"Home Gym Multi-Station","Sports & Fitness","Fatima Noor","NORMAL","SOLD",132000,,200000,12,"Imran Shah","2026-09-20 22:09","PAID","DELIVERED"
+8,"JBL Charge 5 Bluetooth Speaker","Electronics","Fatima Noor","NORMAL","SOLD",15900,,18600,4,"Danish Riaz","2026-11-21 21:09","PAID","DELIVERED"
+9,"Adjustable Dumbbells 24kg Pair","Sports & Fitness","Ali Raza","NORMAL","SOLD",25000,,35000,8,"Faisal Mehmood","2026-12-04 20:09","PAID","DELIVERED"
+10,"Seiko Presage Cocktail Time","Watches & Jewellery","Zain Abbas","NORMAL","SOLD",72000,,97500,8,"Junaid Khalid","2026-07-03 04:09","PAID","DELIVERED"
+11,"Tissot PRX Quartz","Watches & Jewellery","Usman Qureshi","RESERVE","RESERVE_NOT_MET",60000,128000,71700,6,,"2026-08-12 21:09",,
+12,"Persian Hand-Knotted Rug","Home & Furniture","Ayesha Khan","NORMAL","SOLD",179500,,215000,3,"Sobia Nasir","2026-11-13 11:09","PENDING",
+13,"Vintage Pakistani Stamp Collection","Collectibles & Art","Sana Tariq","NORMAL","SOLD",39500,,61000,12,"Faisal Mehmood","2026-07-30 23:09","PAID","DELIVERED"
+14,"Pashmina Shawl","Fashion","Zain Abbas","NORMAL","SOLD",28500,,28500,1,"Faisal Mehmood","2026-07-25 06:09","PAID","DELIVERED"
+15,"Old Coins Collection","Collectibles & Art","Ayesha Khan","NORMAL","SOLD",20000,,20000,1,"Adnan Saeed","2026-09-16 03:09","PAID","DELIVERED"
+16,"L-Shaped Sofa Set","Home & Furniture","Hamza Sheikh","NORMAL","SOLD",74500,,130000,12,"Omar Farid","2026-08-29 01:09","PAID","SHIPPED"
+17,"Oil Painting - Truck Art","Collectibles & Art","Sana Tariq","RESERVE","RESERVE_NOT_MET",36000,62000,60500,12,,"2026-07-24 22:09",,
+18,"22K Gold Bangles Set","Watches & Jewellery","Hira Siddiqui","NORMAL","SOLD",415000,,605000,9,"Faisal Mehmood","2026-07-17 13:09","PAID","DELIVERED"
+19,"Rolex Datejust 36 (Pre-owned)","Watches & Jewellery","Zain Abbas","NORMAL","SOLD",1435000,,1660000,4,"Rabia Aslam","2026-08-31 13:09","PAID","DELIVERED"
+20,"Apple Watch Series 9","Electronics","Zain Abbas","NORMAL","SOLD",71000,,108000,9,"Danish Riaz","2026-12-06 14:09","PAID","DELIVERED"
+21,"Football Adidas Al Rihla (Pro)","Sports & Fitness","Sana Tariq","RESERVE","RESERVE_NOT_MET",12600,20000,12600,1,,"2026-07-31 13:09",,
+22,"Custom Gaming PC RTX 3060","Computers & Laptops","Ali Raza","RESERVE","RESERVE_NOT_MET",136500,245000,142000,3,,"2026-10-31 20:09",,
+23,"Diwan-e-Ghalib (Rare 1950 Print)","Books","Fatima Noor","NORMAL","SOLD",24000,,35000,8,"Kashif Ali","2026-11-12 07:09","PAID","DELIVERED"
+24,"PlayStation 5 Slim","Electronics","Ali Raza","NORMAL","SOLD",100500,,124500,5,"Iqra Saleem","2026-07-16 04:09","PAID","DELIVERED"
+25,"Xiaomi Redmi Note 13 Pro","Mobile Phones","Mariam Javed","RESERVE","NO_BIDS",33500,69000,33500,0,,"2026-11-08 12:09",,
+26,"Casio G-Shock GA-2100","Watches & Jewellery","Hira Siddiqui","NORMAL","SOLD",16900,,22000,8,"Faisal Mehmood","2026-09-09 05:09","PAID","DELIVERED"
+27,"Vivo V29","Mobile Phones","Zain Abbas","NORMAL","SOLD",51500,,57500,3,"Talha Anwar","2026-09-03 18:09","PAID","DELIVERED"
+28,"Nike Air Jordan 1 Retro","Fashion","Ayesha Khan","NORMAL","SOLD",38000,,50500,6,"Fahad Mirza","2026-07-31 13:09","PAID","DELIVERED"
+29,"Lenovo ThinkPad T14","Computers & Laptops","Zain Abbas","RESERVE","RESERVE_NOT_MET",84500,155000,113500,7,,"2026-09-20 08:09",,
+30,"Handmade Sindhi Ajrak Wall Hanging","Collectibles & Art","Sana Tariq","NORMAL","SOLD",11900,,13300,6,"Nida Farooq","2026-07-25 07:09","PAID","DELIVERED"
+31,"Samsung 55"" 4K Smart LED TV","Electronics","Fatima Noor","NORMAL","SOLD",52000,,63000,7,"Talha Anwar","2026-09-18 05:09","PAID","DELIVERED"
+32,"CA Cricket Bat Plus 15000","Sports & Fitness","Sana Tariq","NORMAL","SOLD",21500,,23500,3,"Zara Malik","2026-11-20 08:09","PAID","DELIVERED"
+33,"Kindle Paperwhite (11th Gen)","Books","Ayesha Khan","RESERVE","RESERVE_NOT_MET",20500,32500,25000,5,,"2026-10-30 12:09",,
+34,"Google Pixel 7 Pro","Mobile Phones","Ali Raza","NORMAL","SOLD",83000,,108500,6,"Sadia Butt","2026-07-21 06:09","PAID","DELIVERED"
+35,"HP Pavilion Gaming Laptop","Computers & Laptops","Hamza Sheikh","RESERVE","RESERVE_NOT_MET",122500,183500,154000,6,,"2026-07-17 11:09",,
+36,"Signed First Edition Novel","Books","Hamza Sheikh","NORMAL","SOLD",19800,,30500,12,"Adnan Saeed","2026-11-18 14:09","PAID","DELIVERED"
+37,"Sheesham Wood Dining Table (6 Seater)","Home & Furniture","Zain Abbas","NORMAL","SOLD",85500,,102700,5,"Danish Riaz","2026-08-05 05:09","PAID","DELIVERED"
+38,"Haier Refrigerator 18 cu ft","Home & Furniture","Bilal Ahmed","NORMAL","NO_BIDS",66500,,66500,0,,"2026-06-25 11:09",,
+39,"Calligraphy Artwork (Framed)","Collectibles & Art","Usman Qureshi","RESERVE","NO_BIDS",29000,57000,29000,0,,"2026-07-31 20:09",,
+40,"Citizen Eco-Drive Chronograph","Watches & Jewellery","Hamza Sheikh","NORMAL","NO_BIDS",39500,,39500,0,,"2026-08-15 11:09",,
+56,"Treadmill Motorized 2HP","Sports & Fitness","Usman Qureshi","RESERVE","RESERVE_NOT_MET",90000,150500,110800,9,,"2026-12-18 18:09",,
+SPOOL OFF

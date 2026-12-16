@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} product{% endblock %}
+{% block content %}
+<div class="auth card" style="max-width:640px">
+  <h1>{{ 'Edit product' if editing else 'Add a product' }}</h1>
+  <form method="post">
+    <label for="name">Product name</label>
+    <input id="name" name="name" value="{{ product.name if product else '' }}" required maxlength="150">
+    <div class="row">
+      <div><label for="category_id">Category</label>
+        <select id="category_id" name="category_id">{% for c in categories %}
+          <option value="{{ c.category_id }}" {{ 'selected' if product and product.category_id|string == c.category_id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+      <div><label for="item_condition">Condition</label>
+        <select id="item_condition" name="item_condition">{% for c in conditions %}
+          <option value="{{ c }}" {{ 'selected' if product and product.item_condition == c }}>{{ c|title }}</option>{% endfor %}</select></div>
+    </div>
+    <label for="description">Description</label>
+    <textarea id="description" name="description" maxlength="2000">{{ product.description if product and product.description else '' }}</textarea>
+    <label for="image_url">Image URL <span class="muted">(optional)</span></label>
+    <input id="image_url" name="image_url" value="{{ product.image_url if product and product.image_url else '' }}" placeholder="https://…">
+    <p class="mt"><button class="btn" type="submit">{{ 'Save changes' if editing else 'Add product' }}</button>
+      <a class="btn btn-light" href="{{ url_for('seller_dashboard') }}">Cancel</a></p>
+  </form>
+</div>
+{% endblock %}

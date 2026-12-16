@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit log</h1><p class="muted">AUCTION.AUDIT_LOG, written by triggers and AUDIT_PKG. <b>App user</b> comes from the session's CLIENT_IDENTIFIER.</p></div></div>
+{% include "_admin_tabs.html" %}
+<div class="filters">
+  {% for s in summary[:8] %}<a class="chip {{ 'active' if op == s.operation }}" href="{{ url_for('admin_audit', op=s.operation) }}">{{ s.operation }} <b>{{ s.n }}</b></a>{% endfor %}
+  <form method="get" style="margin-left:auto;display:flex;gap:6px">
+    <select name="table"><option value="">All tables</option>{% for t in tables %}<option {{ 'selected' if t == table }}>{{ t }}</option>{% endfor %}</select>
+    <select name="op"><option value="">All operations</option>{% for o in ops %}<option {{ 'selected' if o == op }}>{{ o }}</option>{% endfor %}</select>
+    <button class="btn btn-sm" type="submit">Filter</button>
+  </form>
+</div>
+<div class="table-wrap"><table>
+  <tr><th>ID</th><th>Time</th><th>Table</th><th>Operation</th><th>Record</th><th>App user</th><th>DB user</th><th>Details</th></tr>
+  {% for e in logs %}
+  <tr>
+    <td>{{ e.audit_id }}</td><td class="small nowrap">{{ e.action_time.strftime('%d %b %Y %H:%M:%S') }}</td>
+    <td><span class="badge b-normal">{{ e.table_name }}</span></td>
+    <td><span class="badge {{ 'b-cancelled' if e.operation in ('REJECTED_BID','LOGIN_FAILED','BLOCKED_CHANGE','ADMIN_BLOCKED') else 'b-scheduled' }}">{{ e.operation }}</span></td>
+    <td>{{ e.record_id or '' }}</td><td class="small">{{ e.app_user }}</td><td class="small">{{ e.db_user }}</td>
+    <td class="small">{{ e.details }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,7 @@
+<div class="tabs">
+  <a class="{{ 'active' if request.endpoint == 'admin_dashboard' }}" href="{{ url_for('admin_dashboard') }}">Overview</a>
+  <a class="{{ 'active' if request.endpoint == 'admin_users' }}" href="{{ url_for('admin_users') }}">Users</a>
+  <a class="{{ 'active' if request.endpoint == 'admin_auctions' }}" href="{{ url_for('admin_auctions') }}">Auctions</a>
+  <a class="{{ 'active' if request.endpoint == 'admin_reports' }}" href="{{ url_for('admin_reports') }}">Reports</a>
+  <a class="{{ 'active' if request.endpoint == 'admin_audit' }}" href="{{ url_for('admin_audit') }}">Audit log</a>
+</div>

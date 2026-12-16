@@ -1,0 +1,54 @@
+=== database/exports\bid_history.csv  (16,649 bytes)
+SELECT bid_id, auction_id, bidder_id, bidder_name, bid_amount,
+       TO_CHAR(bid_time, 'YYYY-MM-DD HH24:MI:SS') AS bid_time, bid_rank
+  FROM v_bid_history ORDER BY auction_id, bid_time;
+
+"BID_ID","AUCTION_ID","BIDDER_ID","BIDDER_NAME","BID_AMOUNT","BID_TIME","BID_RANK"
+1,1,33,"Kiran Shahid",18800,"2026-10-12 23:56:45",6
+2,1,30,"Danish Riaz",19600,"2026-10-13 13:18:19",5
+
+=== database/exports\completed_auctions.csv  (6,266 bytes)
+SELECT auction_id, product_name, category_name, seller_name, auction_type, result,
+       start_price, reserve_price, final_price, bid_count, winner_name,
+       TO_CHAR(end_time, 'YYYY-MM-DD HH24:MI') AS end_time, payment_status, delivery_status
+  FROM v_completed_auctions ORDER BY auction_id;
+
+"AUCTION_ID","PRODUCT_NAME","CATEGORY_NAME","SELLER_NAME","AUCTION_TYPE","RESULT","START_PRICE","RESERVE_PRICE","FINAL_PRICE","BID_COUNT","WINNER_NAME","END_TIME","PAYMENT_STATUS","DELIVERY_STATUS"
+1,"Leather Jacket (Genuine)","Fashion","Hamza Sheikh","NORMAL","SOLD",18800,,23000,6,"Ahmed Hassan","2026-10-17 08:09","PAID","DELIVERED"
+
+=== database/exports\payments.csv  (2,834 bytes)
+SELECT payment_id, auction_id, buyer_id, seller_id, amount, platform_fee, seller_payout,
+       payment_method, status, transaction_ref,
+       TO_CHAR(paid_at, 'YYYY-MM-DD HH24:MI') AS paid_at
+  FROM payments ORDER BY payment_id;
+
+"PAYMENT_ID","AUCTION_ID","BUYER_ID","SELLER_ID","AMOUNT","PLATFORM_FEE","SELLER_PAYOUT","PAYMENT_METHOD","STATUS","TRANSACTION_REF","PAID_AT"
+1,10,26,10,97500,4000,93500,"CARD","PAID","TXN-20261217-000001","2026-12-17 01:09"
+
+=== database/exports\seller_activity.csv  (721 bytes)
+SELECT * FROM v_seller_activity ORDER BY gross_sales DESC;
+
+"SELLER_ID","SELLER_NAME","CITY","PRODUCTS_LISTED","AUCTIONS_CREATED","ITEMS_SOLD","GROSS_SALES","PAYOUT_RECEIVED","AVG_RATING","REVIEW_COUNT"
+10,"Zain Abbas","ISLAMABAD",9,9,7,2144700,2073919,4,6
+5,"Hira Siddiqui","KARACHI",5,4,3,741000,716250,5,2
+9,"Fatima Noor","LAHORE",6,6,4,316600,304536,4,3
+7,"Ayesha Khan","ISLAMABAD",8,7,3,285500,67480,4.5,2
+
+=== database/exports\sold_auctions.json  (17,120 bytes)
+SELECT JSON_OBJECT(
+	 'exported_at' VALUE TO_CHAR(SYSDATE, 'YYYY-MM-DD"T"HH24:MI:SS'),
+	 'auctions' VALUE JSON_ARRAYAGG(
+	    JSON_OBJECT(
+	      'auction_id'  VALUE a.auction_id,
+	      'product'     VALUE a.product_name,
+	      'category'    VALUE a.category_name,
+
+=== database/exports\users.csv  (3,776 bytes)
+-- password hashes are never extracted
+SELECT user_id, full_name, email, role, phone, city, status,
+       TO_CHAR(created_at, 'YYYY-MM-DD') AS created_at
+  FROM users ORDER BY user_id;
+
+"USER_ID","FULL_NAME","EMAIL","ROLE","PHONE","CITY","STATUS","CREATED_AT"
+1,"System Administrator","admin@example.com","ADMIN","021-111-222-333","KARACHI","ACTIVE","2026-04-21"
+

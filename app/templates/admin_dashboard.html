@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Administrator dashboard</h1><p class="muted">System overview from Oracle views, the materialized view and scheduler jobs.</p></div>
+  <div>
+    <form class="inline" method="post" action="{{ url_for('admin_close_expired') }}"><button class="btn btn-sm" type="submit">Run closing job now</button></form>
+    <form class="inline" method="post" action="{{ url_for('admin_refresh_stats') }}"><button class="btn btn-sm btn-light" type="submit">Refresh statistics MV</button></form>
+  </div>
+</div>
+{% include "_admin_tabs.html" %}
+
+<div class="stats">
+  <div class="stat"><b>{{ c.buyers }}</b><span>buyers</span></div>
+  <div class="stat"><b>{{ c.sellers }}</b><span>sellers</span></div>
+  <div class="stat"><b>{{ c.products }}</b><span>products</span></div>
+  <div class="stat"><b>{{ c.active }}</b><span>active auctions</span></div>
+  <div class="stat"><b>{{ c.scheduled }}</b><span>scheduled</span></div>
+  <div class="stat"><b>{{ c.closed }}</b><span>closed</span></div>
+  <div class="stat"><b>{{ c.bids }}</b><span>bids</span></div>
+  <div class="stat"><b>{{ c.sales|pkr }}</b><span>paid sales</span></div>
+  <div class="stat"><b>{{ c.fees|pkr }}</b><span>platform fees</span></div>
+  <div class="stat"><b>{{ c.pending_payments }}</b><span>pending payments</span></div>
+</div>
+
+<div class="split">
+  <div>
+    <div class="card">
+      <h2>Bids per month <span class="small muted">(one interval partition of BIDS per month)</span></h2>
+      {% set mx = monthly|map(attribute='bids')|max if monthly else 1 %}
+      <div class="bars">
+        {% for m in monthly %}
+          <div class="bar"><b>{{ m.bids }}</b><i style="height: {{ (m.bids / mx * 100)|round }}%"></i><span>{{ m.month }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <h2>Ending soon</h2>
+      <div class="table-wrap"><table>
+        <tr><th>Auction</th><th class="num">Current</th><th>Bids</th><th>Time left</th><th></th></tr>
+        {% for a in ending %}
+        <tr><td><a href="{{ url_for('auction_detail', auction_id=a.auction_id) }}">#{{ a.auction_id }} {{ a.product_name }}</a></td>
+            <td class="num">{{ a.current_price|pkr }}</td><td>{{ a.bid_count }}</td>
+            <td><span class="timer" data-end="{{ a.end_time.isoformat() }}"></span></td>
+            <td><form method="post" action="{{ url_for('admin_force_close', auction_id=a.auction_id) }}" data-confirm="Close auction #{{ a.auction_id }} now?">
+                <button class="btn btn-sm btn-light" type="submit">Close now</button></form></td></tr>
+        {% endfor %}
+      </table></div>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Scheduler jobs</h2>
+      {% for j in jobs %}
+        <p class="small mb0"><b>{{ j.job_name }}</b> <span class="badge {{ 'b-active' if j.enabled == 'TRUE' else 'b-cancelled' }}">{{ j.state }}</span><br>
+        <span class="muted">last run {{ j.last_start_date.strftime('%d %b %I:%M:%S %p') if j.last_start_date else '-' }}</span></p>
+      {% endfor %}
+      <p class="small mt mb0"><b>MV_AUCTION_STATS</b> {% if mv.staleness == 'FRESH' %}<span class="badge b-active">FRESH</span>{% else %}<span class="badge b-reserve" title="Oracle staleness: {{ mv.staleness }}">STALE – refresh due</span>{% endif %}<br>
+        <span class="muted">refreshed {{ mv.last_refresh_date|dt }}</span></p>
+    </div>
+    <div class="card">
+      <h2>Latest audit events</h2>
+      {% for e in audit %}
+        <p class="small mb0" style="margin-bottom:8px"><span class="badge b-normal">{{ e.table_name }}</span> <b>{{ e.operation }}</b>
+          <span class="muted">· {{ e.app_user }}</span><br>{{ e.details }}</p>
+      {% endfor %}
+      <a class="small" href="{{ url_for('admin_audit') }}">Full audit log →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

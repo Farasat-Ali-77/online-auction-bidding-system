@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, type_badge with context %}
+{% block title %}Auctions{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Auctions</h1></div>
+  <form class="inline" method="post" action="{{ url_for('admin_close_expired') }}"><button class="btn btn-sm" type="submit">Run closing job now</button></form></div>
+{% include "_admin_tabs.html" %}
+<div class="filters">
+  {% for s in ['', 'ACTIVE', 'SCHEDULED', 'CLOSED', 'CANCELLED'] %}
+    <a class="chip {{ 'active' if status == s }}" href="{{ url_for('admin_auctions', status=s) }}">{{ s|title if s else 'All' }}</a>
+  {% endfor %}
+</div>
+<div class="table-wrap"><table>
+  <tr><th>ID</th><th>Product</th><th>Seller</th><th>Type</th><th>Status</th><th class="num">Start</th><th class="num">Reserve</th><th class="num">Current</th><th>Bids</th><th>Ends</th><th>Winner</th><th></th></tr>
+  {% for a in auctions %}
+  <tr>
+    <td>{{ a.auction_id }}</td>
+    <td><a href="{{ url_for('auction_detail', auction_id=a.auction_id) }}">{{ a.product_name }}</a></td>
+    <td class="small">{{ a.seller_name }}</td>
+    <td>{{ type_badge(a.auction_type) }}</td>
+    <td>{{ status_badge(a.status, a.result) }}</td>
+    <td class="num">{{ a.start_price|pkr }}</td>
+    <td class="num small">{{ a.reserve_price|pkr if a.reserve_price else '' }}</td>
+    <td class="num"><b>{{ a.current_price|pkr }}</b></td>
+    <td>{{ a.bid_count }}</td>
+    <td class="small">{{ a.end_time|dt('%d %b %Y %H:%M') }}</td>
+    <td class="small">{{ a.winner_name or '' }}</td>
+    <td class="nowrap">{% if a.status in ('ACTIVE','SCHEDULED') %}
+      <form class="inline" method="post" action="{{ url_for('admin_force_close', auction_id=a.auction_id) }}" data-confirm="Close auction #{{ a.auction_id }} now?"><button class="btn btn-sm btn-light" type="submit">Close</button></form>
+      <form class="inline" method="post" action="{{ url_for('cancel_auction', auction_id=a.auction_id) }}" data-confirm="Cancel auction #{{ a.auction_id }}?"><button class="btn btn-sm btn-danger" type="submit">Cancel</button></form>
+    {% endif %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

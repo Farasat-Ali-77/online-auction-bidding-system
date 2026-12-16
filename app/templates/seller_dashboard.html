@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, mini with context %}
+{% block title %}Seller Panel{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Seller panel</h1><p class="muted">Manage your products, auctions, sales and deliveries.</p></div>
+  <a class="btn btn-accent" href="{{ url_for('product_form') }}">+ Add product</a></div>
+
+{% if stats %}
+<div class="stats">
+  <div class="stat"><b>{{ stats.products_listed }}</b><span>products</span></div>
+  <div class="stat"><b>{{ stats.auctions_created }}</b><span>auctions</span></div>
+  <div class="stat"><b>{{ stats.items_sold }}</b><span>items sold</span></div>
+  <div class="stat"><b>{{ stats.gross_sales|pkr }}</b><span>gross sales</span></div>
+  <div class="stat"><b>{{ stats.payout_received|pkr }}</b><span>payout received (after fee)</span></div>
+  <div class="stat"><b>{{ stats.avg_rating or '-' }}</b><span>rating ({{ stats.review_count }} reviews)</span></div>
+</div>
+{% endif %}
+
+<h2>My products &amp; auctions</h2>
+{% if products %}
+<div class="table-wrap"><table>
+  <tr><th>Product</th><th>Category</th><th>Auction</th><th class="num">Price</th><th>Bids</th><th>Ends</th><th></th></tr>
+  {% for p in products %}
+  <tr>
+    <td>{{ mini(p, icons) }}<b>{{ p.name }}</b> <span class="small muted">{{ p.item_condition|title }}</span></td>
+    <td class="small">{{ p.category_name }}</td>
+    <td>{% if p.auction_id %}<a href="{{ url_for('auction_detail', auction_id=p.auction_id) }}">#{{ p.auction_id }}</a> {{ status_badge(p.auction_status, p.result) }}
+        {% else %}<span class="muted small">no auction</span>{% endif %}</td>
+    <td class="num">{{ p.current_price|pkr if p.auction_id else '-' }}</td>
+    <td>{{ p.bid_count if p.auction_id else '-' }}</td>
+    <td class="small">{% if p.auction_status in ('ACTIVE','SCHEDULED') %}<span class="timer" data-end="{{ p.end_time.isoformat() }}"></span>{% elif p.end_time %}{{ p.end_time|dt('%d %b %Y') }}{% endif %}</td>
+    <td class="nowrap">
+      {% if not p.auction_id %}<a class="btn btn-sm btn-accent" href="{{ url_for('auction_form', product_id=p.product_id) }}">Start auction</a>{% endif %}
+      {% if not p.auction_id or (p.bid_count == 0 and p.auction_status != 'CLOSED') %}
+        <a class="btn btn-sm btn-light" href="{{ url_for('product_form', product_id=p.product_id) }}">Edit</a>
+        <form class="inline" method="post" action="{{ url_for('remove_product', product_id=p.product_id) }}" data-confirm="Remove this product?">
+          <button class="btn btn-sm btn-danger" type="submit">Remove</button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<div class="empty">You have not listed any products yet.</div>{% endif %}
+
+<h2 class="mt">Sales, payments &amp; deliveries</h2>
+{% if sales %}
+<div class="table-wrap"><table>
+  <tr><th>Auction</th><th>Buyer</th><th class="num">Amount</th><th class="num">Fee</th><th class="num">Your payout</th><th>Payment</th><th>Delivery</th></tr>
+  {% for s in sales %}
+  <tr>
+    <td><a href="{{ url_for('auction_detail', auction_id=s.auction_id) }}">{{ s.product_name }}</a></td>
+    <td>{{ s.winner_name }}</td>
+    <td class="num">{{ s.amount|pkr }}</td>
+    <td class="num small muted">{{ s.platform_fee|pkr }}</td>
+    <td class="num"><b>{{ s.seller_payout|pkr }}</b></td>
+    <td><span class="badge b-{{ s.status|lower }}">{{ s.status }}</span></td>
+    <td>{% if s.delivery_id %}
+          <span class="badge b-{{ s.delivery_status|lower }}">{{ s.delivery_status }}</span>
+          {% if s.delivery_status != 'DELIVERED' %}
+          <form class="inline" method="post" action="{{ url_for('update_delivery', delivery_id=s.delivery_id) }}">
+            <input type="hidden" name="status" value="{{ 'SHIPPED' if s.delivery_status == 'PENDING' else 'DELIVERED' }}">
+            <input type="hidden" name="note" value="{{ 'Dispatched via courier' if s.delivery_status == 'PENDING' else 'Received by buyer' }}">
+            <button class="btn btn-sm" type="submit">Mark {{ 'shipped' if s.delivery_status == 'PENDING' else 'delivered' }}</button>
+          </form>{% endif %}
+          <div class="small muted">{{ s.shipping_address }}</div>
+        {% else %}<span class="muted small">waiting for payment</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<div class="empty">No sales yet.</div>{% endif %}
+{% endblock %}

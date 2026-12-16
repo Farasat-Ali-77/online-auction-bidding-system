@@ -1,0 +1,26 @@
+
+Export: Release 21.0.0.0.0 - Production on Thu Dec 17 01:17:46 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+Connected to: Oracle Database 21c Express Edition Release 21.0.0.0.0 - Production
+Starting "SYSTEM"."SYS_EXPORT_TABLE_01":  system/********@//localhost:1521/XEPDB1 parfile=export_closed_auctions.par 
+Processing object type TABLE_EXPORT/TABLE/TABLE_DATA
+Processing object type TABLE_EXPORT/TABLE/IDENTITY_COLUMN
+. . exported "AUCTION"."AUCTIONS"                        15.07 KB      41 rows
+. . exported "AUCTION"."PAYMENTS"                        11.88 KB      28 rows
+. . exported "AUCTION"."BIDS":"SYS_P1288"                9.132 KB      76 rows
+. . exported "AUCTION"."BIDS":"SYS_P1292"                7.679 KB      18 rows
+. . exported "AUCTION"."BIDS":"SYS_P1291"                8.492 KB      51 rows
+. . exported "AUCTION"."BIDS":"SYS_P1290"                8.328 KB      44 rows
+. . exported "AUCTION"."BIDS":"SYS_P1293"                7.953 KB      29 rows
+. . exported "AUCTION"."BIDS":"SYS_P1287"                7.578 KB      14 rows
+. . exported "AUCTION"."BIDS":"SYS_P1289"                7.476 KB      10 rows
+. . exported "AUCTION"."BIDS":"P_BIDS_BEFORE_2026"           0 KB       0 rows
+Master table "SYSTEM"."SYS_EXPORT_TABLE_01" successfully loaded/unloaded
+******************************************************************************
+Dump file set for SYSTEM.SYS_EXPORT_TABLE_01 is:
+  D:\DBA LAB PROJECT\DATABASE\BACKUP\DUMPS\CLOSED_AUCTIONS.DMP
+Job "SYSTEM"."SYS_EXPORT_TABLE_01" successfully completed at Thu Dec 17 01:18:16 2026 elapsed 0 00:00:26
+

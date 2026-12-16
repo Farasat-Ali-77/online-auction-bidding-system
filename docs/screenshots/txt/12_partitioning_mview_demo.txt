@@ -1,0 +1,318 @@
+-- =====================================================================
+-- 12_partitioning_mview_demo.sql      Run as: AUCTION
+-- Course concept (7): PARTITIONING and MATERIALIZED VIEWS
+--   * BIDS is RANGE partitioned on BID_TIME with INTERVAL = 1 month.
+--     Oracle creates a new partition automatically for every new month.
+--   * Partition pruning: a query on one month reads only that partition.
+--   * MV_AUCTION_STATS: pre-computed category/month statistics,
+--     refreshed COMPLETE ON DEMAND (and by a scheduler job).
+-- =====================================================================
+SET DEFINE OFF
+SET LINESIZE 200
+SET PAGESIZE 200
+COLUMN partition_name FORMAT A22
+COLUMN high_value     FORMAT A31 TRUNCATED
+COLUMN table_name     FORMAT A10
+COLUMN interval       FORMAT A26
+COLUMN mview_name     FORMAT A18
+COLUMN staleness      FORMAT A10
+COLUMN source	      FORMAT A18
+COLUMN reserve_not_met HEADING RES_NOT_MET
+COLUMN job_name       FORMAT A27
+COLUMN state	      FORMAT A10
+COLUMN repeat_interval FORMAT A30
+COLUMN category_name  FORMAT A22
+COLUMN plan_table_output FORMAT A110
+COLUMN index_name FORMAT A24
+COLUMN locality FORMAT A8
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	A. Partitions of BIDS (created automatically by INTERVAL partitioning)
+A. Partitions of BIDS (created automatically by INTERVAL partitioning)
+PROMPT ====================================================================
+====================================================================
+SELECT table_name, partitioning_type, partition_count, interval
+  FROM user_part_tables WHERE table_name = 'BIDS';
+
+TABLE_NAME PARTITION PARTITION_COUNT INTERVAL
+---------- --------- --------------- --------------------------
+BIDS	   RANGE	     1048575 NUMTOYMINTERVAL(1, 'MONTH'
+				     )
+
+
+
+EXEC DBMS_STATS.GATHER_TABLE_STATS(USER, 'BIDS');
+
+PL/SQL procedure successfully completed.
+
+
+SELECT partition_position AS pos, partition_name, num_rows, high_value
+  FROM user_tab_partitions
+ WHERE table_name = 'BIDS'
+ ORDER BY partition_position;
+
+       POS PARTITION_NAME	    NUM_ROWS HIGH_VALUE
+---------- ---------------------- ---------- -------------------------------
+	 1 P_BIDS_BEFORE_2026		   0 TO_DATE(' 2026-01-01 00:00:00',
+	 2 SYS_P1289			  10 TO_DATE(' 2026-07-01 00:00:00',
+	 3 SYS_P1288			  76 TO_DATE(' 2026-08-01 00:00:00',
+	 4 SYS_P1293			  29 TO_DATE(' 2026-09-01 00:00:00',
+	 5 SYS_P1291			  51 TO_DATE(' 2026-10-01 00:00:00',
+	 6 SYS_P1287			  14 TO_DATE(' 2026-11-01 00:00:00',
+	 7 SYS_P1290			  44 TO_DATE(' 2026-12-01 00:00:00',
+	 8 SYS_P1292			  73 TO_DATE(' 2027-01-01 00:00:00',
+
+8 rows selected.
+
+
+PROMPT
+
+PROMPT Rows per partition counted directly (PARTITION FOR syntax):
+Rows per partition counted directly (PARTITION FOR syntax):
+SELECT TO_CHAR(TRUNC(bid_time, 'MM'), 'YYYY-MM') AS month, COUNT(*) AS bids
+  FROM bids GROUP BY TRUNC(bid_time, 'MM') ORDER BY 1;
+
+MONTH	      BIDS
+------- ----------
+2026-06 	10
+2026-07 	76
+2026-08 	29
+2026-09 	51
+2026-10 	14
+2026-11 	44
+2026-12 	73
+
+7 rows selected.
+
+
+SELECT COUNT(*) AS bids_in_november_2026
+  FROM bids PARTITION FOR (DATE '2026-11-15');
+
+BIDS_IN_NOVEMBER_2026
+---------------------
+		   44
+
+
+PROMPT
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	B. Partition PRUNING - only one partition is scanned
+B. Partition PRUNING - only one partition is scanned
+PROMPT ====================================================================
+====================================================================
+EXPLAIN PLAN FOR
+  SELECT COUNT(*), MAX(bid_amount) FROM bids
+   WHERE bid_time >= DATE '2026-11-01' AND bid_time < DATE '2026-12-01';
+
+Explained.
+
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'BASIC +PARTITION'));
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------
+Plan hash value: 1251677334
+
+--------------------------------------------------------
+| Id  | Operation		| Name | Pstart| Pstop |
+--------------------------------------------------------
+|   0 | SELECT STATEMENT	|      |       |       |
+|   1 |  SORT AGGREGATE 	|      |       |       |
+|   2 |   PARTITION RANGE SINGLE|      |    12 |    12 |
+|   3 |    TABLE ACCESS FULL	| BIDS |    12 |    12 |
+--------------------------------------------------------
+
+10 rows selected.
+
+
+PROMPT Without a date filter all partitions are scanned (PARTITION RANGE ALL):
+Without a date filter all partitions are scanned (PARTITION RANGE ALL):
+EXPLAIN PLAN FOR SELECT COUNT(*) FROM bids WHERE bid_amount > 100000;
+
+Explained.
+
+SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, NULL, 'BASIC +PARTITION'));
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------
+Plan hash value: 2240313384
+
+-------------------------------------------------------------------------
+| Id  | Operation	       | Name			| Pstart| Pstop |
+-------------------------------------------------------------------------
+|   0 | SELECT STATEMENT       |			|	|	|
+|   1 |  SORT AGGREGATE        |			|	|	|
+|   2 |   PARTITION RANGE ALL  |			|     1 |1048575|
+|   3 |    INDEX FAST FULL SCAN| IX_BIDS_AUCTION_AMOUNT |     1 |1048575|
+-------------------------------------------------------------------------
+
+10 rows selected.
+
+
+PROMPT
+
+PROMPT Local (partitioned) indexes on BIDS:
+Local (partitioned) indexes on BIDS:
+SELECT index_name, locality, partitioning_type FROM user_part_indexes WHERE table_name = 'BIDS';
+
+INDEX_NAME		 LOCALITY PARTITION
+------------------------ -------- ---------
+IX_BIDS_AUCTION_AMOUNT	 LOCAL	  RANGE
+IX_BIDS_BIDDER		 LOCAL	  RANGE
+
+
+PROMPT
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	C. A new month creates a new partition automatically
+C. A new month creates a new partition automatically
+PROMPT ====================================================================
+====================================================================
+SELECT COUNT(*) AS partitions_before FROM user_tab_partitions WHERE table_name = 'BIDS';
+
+PARTITIONS_BEFORE
+-----------------
+		8
+
+PROMPT (inserting a test bid dated 3 months ahead, then rolling it back)
+(inserting a test bid dated 3 months ahead, then rolling it back)
+ALTER TABLE bids DISABLE ALL TRIGGERS;
+
+Table altered.
+
+INSERT INTO bids (auction_id, bidder_id, bid_amount, bid_time)
+VALUES ((SELECT MIN(auction_id) FROM auctions), 12, 1, ADD_MONTHS(SYSDATE, 3));
+
+1 row created.
+
+SELECT COUNT(*) AS partitions_after_insert FROM user_tab_partitions WHERE table_name = 'BIDS';
+
+PARTITIONS_AFTER_INSERT
+-----------------------
+		      9
+
+ROLLBACK;
+
+Rollback complete.
+
+ALTER TABLE bids ENABLE ALL TRIGGERS;
+
+Table altered.
+
+PROMPT (the partition itself stays - partition creation is DDL and is not rolled back)
+(the partition itself stays - partition creation is DDL and is not rolled back)
+PROMPT Partition maintenance: drop the empty future partition again
+Partition maintenance: drop the empty future partition again
+BEGIN
+  EXECUTE IMMEDIATE 'ALTER TABLE bids DROP PARTITION FOR (DATE ''' ||
+		    TO_CHAR(ADD_MONTHS(SYSDATE, 3), 'YYYY-MM-DD') || ''') UPDATE GLOBAL INDEXES';
+END;
+/
+
+PL/SQL procedure successfully completed.
+
+SELECT COUNT(*) AS partitions_after_drop FROM user_tab_partitions WHERE table_name = 'BIDS';
+
+PARTITIONS_AFTER_DROP
+---------------------
+		    8
+
+
+PROMPT
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	D. MATERIALIZED VIEW  MV_AUCTION_STATS
+D. MATERIALIZED VIEW  MV_AUCTION_STATS
+PROMPT ====================================================================
+====================================================================
+SELECT mview_name, refresh_mode, refresh_method, build_mode, staleness,
+       TO_CHAR(last_refresh_date, 'YYYY-MM-DD HH24:MI:SS') AS last_refresh
+  FROM user_mviews;
+
+MVIEW_NAME	   REFRESH_M REFRESH_ BUILD_MOD STALENESS  LAST_REFRESH
+------------------ --------- -------- --------- ---------- -------------------
+MV_AUCTION_STATS   DEMAND    COMPLETE IMMEDIATE NEEDS_COMP 2026-12-17 01:09:35
+						ILE
+
+
+
+SELECT category_name, TO_CHAR(auction_month, 'YYYY-MM') AS month, total_auctions, sold,
+       reserve_not_met, no_bids, total_bids, total_sales, avg_sale_price
+  FROM mv_auction_stats
+ ORDER BY auction_month, category_name;
+
+CATEGORY_NAME	       MONTH   TOTAL_AUCTIONS	    SOLD RES_NOT_MET	NO_BIDS TOTAL_BIDS TOTAL_SALES AVG_SALE_PRICE
+---------------------- ------- -------------- ---------- ----------- ---------- ---------- ----------- --------------
+Home & Furniture       2026-06		    1	       0	   0	      1 	 0	     0
+Collectibles & Art     2026-07		    5	       3	   1	      1 	39	151300	     50433.33
+Computers & Laptops    2026-07		    1	       0	   1	      0 	 6	     0
+Electronics	       2026-07		    2	       2	   0	      0 	10	238500	       119250
+Fashion 	       2026-07		    2	       2	   0	      0 	 7	 79000		39500
+Mobile Phones	       2026-07		    1	       1	   0	      0 	 6	108500	       108500
+Sports & Fitness       2026-07		    1	       0	   1	      0 	 1	     0
+Watches & Jewellery    2026-07		    2	       2	   0	      0 	17	702500	       351250
+Home & Furniture       2026-08		    2	       2	   0	      0 	17	232700	       116350
+Watches & Jewellery    2026-08		    3	       1	   1	      1 	10     1660000	      1660000
+Collectibles & Art     2026-09		    1	       1	   0	      0 	 1	 20000		20000
+Computers & Laptops    2026-09		    1	       0	   1	      0 	 7	     0
+Electronics	       2026-09		    1	       1	   0	      0 	 7	 63000		63000
+Mobile Phones	       2026-09		    2	       2	   0	      0 	 8	 93100		46550
+Sports & Fitness       2026-09		    1	       1	   0	      0 	12	200000	       200000
+Vehicles	       2026-09		    1	       1	   0	      0 	10	 90500		90500
+Watches & Jewellery    2026-09		    1	       1	   0	      0 	 8	 22000		22000
+Books		       2026-10		    1	       0	   1	      0 	 5	     0
+Computers & Laptops    2026-10		    1	       0	   1	      0 	 3	     0
+Fashion 	       2026-10		    1	       1	   0	      0 	 6	 23000		23000
+Books		       2026-11		    2	       2	   0	      0 	20	 65500		32750
+Electronics	       2026-11		    1	       1	   0	      0 	 4	 18600		18600
+Home & Furniture       2026-11		    1	       1	   0	      0 	 3	215000	       215000
+Mobile Phones	       2026-11		    1	       0	   0	      1 	 0	     0
+Sports & Fitness       2026-11		    1	       1	   0	      0 	 3	 23500		23500
+Vehicles	       2026-11		    1	       0	   1	      0 	 6	     0
+Electronics	       2026-12		    1	       1	   0	      0 	 9	108000	       108000
+Sports & Fitness       2026-12		    1	       1	   0	      0 	 8	 35000		35000
+
+28 rows selected.
+
+
+PROMPT
+
+PROMPT Same totals: MV (pre-computed) vs. live aggregate query
+Same totals: MV (pre-computed) vs. live aggregate query
+SELECT 'MATERIALIZED VIEW' AS source, SUM(total_auctions) auctions, SUM(total_sales) sales FROM mv_auction_stats
+UNION ALL
+SELECT 'LIVE QUERY', COUNT(*), SUM(CASE WHEN result = 'SOLD' THEN current_price ELSE 0 END)
+  FROM auctions WHERE status = 'CLOSED';
+
+SOURCE		     AUCTIONS	   SALES
+------------------ ---------- ----------
+MATERIALIZED VIEW	   40	 4149700
+LIVE QUERY		   41	 4149700
+
+
+PROMPT
+
+PROMPT Manual refresh and the scheduler job that refreshes it every 15 minutes:
+Manual refresh and the scheduler job that refreshes it every 15 minutes:
+EXEC DBMS_MVIEW.REFRESH('MV_AUCTION_STATS', 'C');
+
+PL/SQL procedure successfully completed.
+
+SELECT mview_name, staleness, TO_CHAR(last_refresh_date, 'YYYY-MM-DD HH24:MI:SS') AS last_refresh FROM user_mviews;
+
+MVIEW_NAME	   STALENESS  LAST_REFRESH
+------------------ ---------- -------------------
+MV_AUCTION_STATS   FRESH      2026-12-17 01:11:47
+
+SELECT job_name, enabled, state, repeat_interval,
+       TO_CHAR(last_start_date, 'YYYY-MM-DD HH24:MI') AS last_run
+  FROM user_scheduler_jobs;
+
+JOB_NAME		    ENABL STATE      REPEAT_INTERVAL		    LAST_RUN
+--------------------------- ----- ---------- ------------------------------ ----------------
+JOB_CLOSE_EXPIRED_AUCTIONS  TRUE  SCHEDULED  FREQ=MINUTELY;INTERVAL=1	    2026-12-17 01:11
+JOB_REFRESH_AUCTION_STATS   TRUE  SCHEDULED  FREQ=MINUTELY;INTERVAL=15
+

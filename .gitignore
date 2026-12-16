@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Logs written by setup_database.bat and SQL*Loader (recreated on every run)
+database/logs/
+
+# Data Pump dumps and their logs (recreated by the backup scripts; they contain machine details)
+database/backup/dumps/*
+!database/backup/dumps/.gitkeep
+
+# Course proposal (contains the team's email addresses)
+02-235232-012-*.pdf
+
+# Word lock files and editor/OS clutter
+~$*
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local settings
+.env
+.claude/

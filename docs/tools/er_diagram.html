@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>ER Diagram - Online Auction and Bidding System</title>
+<style>
+body{margin:0;background:#fff;font-family:"Segoe UI",Arial,sans-serif}
+#canvas{position:relative;width:1560px;height:1060px}
+h1{position:absolute;left:30px;top:14px;margin:0;font-size:22px;color:#1f3a5f}
+h1 small{font-size:13px;color:#667085;font-weight:400;margin-left:8px}
+.ent{position:absolute;width:270px;border:2px solid #1f3a5f;border-radius:8px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.08);z-index:2;font-size:12.5px}
+.ent h2{margin:0;padding:6px 10px;background:#1f3a5f;color:#fff;font-size:14px;border-radius:5px 5px 0 0;display:flex;justify-content:space-between}
+.ent h2 span{font-weight:400;font-size:11px;color:#c9d6e8}
+.ent ul{list-style:none;margin:0;padding:4px 0}
+.ent li{padding:1.5px 10px;display:flex;justify-content:space-between;gap:8px}
+.ent li b{font-weight:600}
+.ent li i{color:#98a2b3;font-style:normal;font-size:11px}
+.pk{color:#b54708}.fk{color:#175cd3}
+.tag{font-size:10px;font-weight:700;padding:0 4px;border-radius:3px;margin-right:4px}
+.tpk{background:#fef0c7;color:#b54708}.tfk{background:#e0eaff;color:#175cd3}.tuq{background:#e7f6ee;color:#16794c}
+.part{background:#f4ebff;color:#6941c6}
+svg{position:absolute;left:0;top:0;z-index:1}
+.lbl{font-size:11.5px;fill:#344054;font-weight:600}
+.card{font-size:13px;fill:#b42318;font-weight:700}
+.legend{position:absolute;right:30px;top:16px;font-size:12px;color:#475467}
+</style></head>
+<body><div id="canvas">
+<h1>Entity-Relationship Diagram <small>Online Auction and Bidding System, Oracle schema AUCTION</small></h1>
+<div class="legend"><span class="tag tpk">PK</span>primary key &nbsp; <span class="tag tfk">FK</span>foreign key &nbsp; <span class="tag tuq">UQ</span>unique &nbsp; <span class="tag part">PART</span>partition key &nbsp; <b style="color:#b42318">1 / N</b> cardinality</div>
+
+<div class="ent" id="USERS" style="left:420px;top:70px"><h2>USERS <span>buyer / seller / admin</span></h2><ul>
+<li><b><span class="tag tpk">PK</span>user_id</b><i>NUMBER identity</i></li>
+<li>full_name<i>VARCHAR2(100)</i></li>
+<li><span><span class="tag tuq">UQ</span>email</span><i>VARCHAR2(120)</i></li>
+<li>password_hash<i>VARCHAR2(255)</i></li>
+<li>role<i>BUYER|SELLER|ADMIN</i></li>
+<li>phone<i>VARCHAR2(20)</i></li>
+<li>city<i>KARACHI|LAHORE|ISLAMABAD</i></li>
+<li>status<i>ACTIVE|BLOCKED</i></li>
+<li>created_at<i>DATE</i></li></ul></div>
+
+<div class="ent" id="CATEGORIES" style="left:1250px;top:70px"><h2>CATEGORIES <span>replicated</span></h2><ul>
+<li><b><span class="tag tpk">PK</span>category_id</b><i>NUMBER</i></li>
+<li><span><span class="tag tuq">UQ</span>name</span><i>VARCHAR2(60)</i></li>
+<li>description<i>VARCHAR2(300)</i></li></ul></div>
+
+<div class="ent" id="PRODUCTS" style="left:840px;top:70px"><h2>PRODUCTS</h2><ul>
+<li><b><span class="tag tpk">PK</span>product_id</b><i>NUMBER</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span>seller_id</span><i>→ USERS</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span>category_id</span><i>→ CATEGORIES</i></li>
+<li>name<i>VARCHAR2(150)</i></li>
+<li>description<i>VARCHAR2(2000)</i></li>
+<li>item_condition<i>NEW|USED|REFURB.</i></li>
+<li>image_url, status<i></i></li>
+<li>created_at, updated_at<i>DATE</i></li></ul></div>
+
+<div class="ent" id="AUCTIONS" style="left:840px;top:430px"><h2>AUCTIONS <span>1 per product</span></h2><ul>
+<li><b><span class="tag tpk">PK</span>auction_id</b><i>NUMBER</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span><span class="tag tuq">UQ</span>product_id</span><i>→ PRODUCTS</i></li>
+<li>auction_type<i>NORMAL|RESERVE</i></li>
+<li>start_price, reserve_price<i>NUMBER(12,2)</i></li>
+<li>min_increment, current_price<i>NUMBER</i></li>
+<li>bid_count<i>NUMBER</i></li>
+<li>start_time, end_time<i>DATE</i></li>
+<li>status<i>SCHEDULED|ACTIVE|CLOSED|CANC.</i></li>
+<li>result<i>SOLD|NO_BIDS|RESERVE_NOT_MET</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span>winner_id</span><i>→ USERS</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span>winning_bid_id</span><i>→ BIDS</i></li>
+<li>closed_at, created_at<i>DATE</i></li></ul></div>
+
+<div class="ent" id="BIDS" style="left:420px;top:560px"><h2>BIDS <span>interval partitioned / month</span></h2><ul>
+<li><b><span class="tag tpk">PK</span>bid_id</b><i>NUMBER</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span>auction_id</span><i>→ AUCTIONS</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span>bidder_id</span><i>→ USERS</i></li>
+<li>bid_amount<i>NUMBER(12,2)</i></li>
+<li><span><span class="tag part">PART</span>bid_time</span><i>DATE</i></li></ul></div>
+
+<div class="ent" id="WATCHLIST" style="left:40px;top:330px"><h2>WATCHLIST <span>M:N link</span></h2><ul>
+<li class="fk"><b><span class="tag tpk">PK</span><span class="tag tfk">FK</span>user_id</b><i>→ USERS</i></li>
+<li class="fk"><b><span class="tag tpk">PK</span><span class="tag tfk">FK</span>auction_id</b><i>→ AUCTIONS</i></li>
+<li>added_at<i>DATE</i></li></ul></div>
+
+<div class="ent" id="PAYMENTS" style="left:1250px;top:430px"><h2>PAYMENTS <span>mock</span></h2><ul>
+<li><b><span class="tag tpk">PK</span>payment_id</b><i>NUMBER</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span><span class="tag tuq">UQ</span>auction_id</span><i>→ AUCTIONS</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span>buyer_id</span><i>→ USERS</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span>seller_id</span><i>→ USERS</i></li>
+<li>amount, platform_fee<i>NUMBER(12,2)</i></li>
+<li>seller_payout<i>VIRTUAL column</i></li>
+<li>payment_method, status<i>PENDING|PAID</i></li>
+<li>transaction_ref, paid_at<i></i></li></ul></div>
+
+<div class="ent" id="DELIVERIES" style="left:1250px;top:800px"><h2>DELIVERIES</h2><ul>
+<li><b><span class="tag tpk">PK</span>delivery_id</b><i>NUMBER</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span><span class="tag tuq">UQ</span>payment_id</span><i>→ PAYMENTS</i></li>
+<li>shipping_address<i>VARCHAR2(300)</i></li>
+<li>status<i>PENDING|SHIPPED|DELIVERED</i></li>
+<li>tracking_note, updated_at<i></i></li></ul></div>
+
+<div class="ent" id="REVIEWS" style="left:840px;top:850px"><h2>REVIEWS</h2><ul>
+<li><b><span class="tag tpk">PK</span>review_id</b><i>NUMBER</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span><span class="tag tuq">UQ</span>auction_id</span><i>→ AUCTIONS</i></li>
+<li class="fk"><span><span class="tag tfk">FK</span>reviewer_id, seller_id</span><i>→ USERS</i></li>
+<li>rating<i>1..5</i></li>
+<li>comments, created_at<i></i></li></ul></div>
+
+<div class="ent" id="AUDIT_LOG" style="left:40px;top:780px"><h2>AUDIT_LOG <span>triggers + AUDIT_PKG</span></h2><ul>
+<li><b><span class="tag tpk">PK</span>audit_id</b><i>identity</i></li>
+<li>action_time<i>TIMESTAMP</i></li>
+<li>table_name, operation, record_id<i></i></li>
+<li>app_user<i>CLIENT_IDENTIFIER</i></li>
+<li>db_user, details<i></i></li></ul></div>
+
+<svg id="lines" width="1560" height="1060"></svg>
+</div>
+<script>
+const rels = [ // from (the "many" side), to (the "one" side), label, cardFrom, cardTo
+  ["PRODUCTS","USERS","sells","N","1"],
+  ["PRODUCTS","CATEGORIES","belongs to","N","1"],
+  ["AUCTIONS","PRODUCTS","auctions","1","1"],
+  ["BIDS","AUCTIONS","placed on","N","1"],
+  ["BIDS","USERS","bids","N","1"],
+  ["WATCHLIST","USERS","watches","N","1"],
+  ["WATCHLIST","AUCTIONS","","N","1"],
+  ["PAYMENTS","AUCTIONS","paid for","0..1","1"],
+  ["DELIVERIES","PAYMENTS","ships","0..1","1"],
+  ["REVIEWS","AUCTIONS","reviews","0..1","1"],
+  ["AUCTIONS","USERS","won by","N","0..1"],
+];
+const svg = document.getElementById("lines"), NS = "http://www.w3.org/2000/svg";
+function box(id){const e=document.getElementById(id);return {x:e.offsetLeft,y:e.offsetTop,w:e.offsetWidth,h:e.offsetHeight};}
+function edge(b, tx, ty){ // point where the line from box centre to (tx,ty) leaves the box
+  const cx=b.x+b.w/2, cy=b.y+b.h/2, dx=tx-cx, dy=ty-cy;
+  const sx = dx===0?Infinity:(b.w/2)/Math.abs(dx), sy = dy===0?Infinity:(b.h/2)/Math.abs(dy);
+  const s=Math.min(sx,sy); return [cx+dx*s, cy+dy*s];
+}
+function add(tag, attrs, text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text)e.textContent=text;svg.appendChild(e);return e;}
+rels.forEach(([a,b,label,ca,cb], i) => {
+  const A=box(a), B=box(b);
+  let ax=A.x+A.w/2, ay=A.y+A.h/2, bx=B.x+B.w/2, by=B.y+B.h/2;
+  if (a==="AUCTIONS" && b==="USERS"){ ax-=60; bx+=60; }     // keep the two USERS-AUCTIONS-ish lines apart
+  const [x1,y1]=edge(A,bx,by), [x2,y2]=edge(B,ax,ay);
+  add("line",{x1,y1,x2,y2,stroke:"#667085","stroke-width":1.6, "stroke-dasharray": label===""?"5 4":"0"});
+  const ux=(x2-x1), uy=(y2-y1), len=Math.hypot(ux,uy);
+  const nx=-uy/len, ny=ux/len;                       // unit normal: labels sit beside the line
+  const p=(d)=>[x1+ux/len*d, y1+uy/len*d];            // point d pixels from the "from" end
+  const [c1x,c1y]=p(20), [c2x,c2y]=p(len-20);
+  add("text",{x:c1x+nx*(12+Math.abs(nx)*6),y:c1y+ny*12+4,class:"card","text-anchor":"middle"},ca);
+  add("text",{x:c2x+nx*(12+Math.abs(nx)*6),y:c2y+ny*12+4,class:"card","text-anchor":"middle"},cb);
+  if(label){const [mx,my]=p(len/2); add("text",{x:mx-nx*(12+Math.abs(nx)*30),y:my-ny*12+4,class:"lbl","text-anchor":"middle"},label);}
+  add("circle",{cx:x2,cy:y2,r:3.5,fill:"#1f3a5f"});
+});
+</script>
+</body></html>

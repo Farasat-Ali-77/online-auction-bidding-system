@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}New auction{% endblock %}
+{% block content %}
+<div class="auth card" style="max-width:640px">
+  <h1>Create auction</h1>
+  <p class="muted">for <b>{{ product.name }}</b>. Values are validated by <code>AUCTION_PKG.CREATE_AUCTION</code>.</p>
+  <form method="post">
+    <label for="auction_type">Auction type</label>
+    <select id="auction_type" name="auction_type">
+      <option value="NORMAL" {{ 'selected' if form.get('auction_type') != 'RESERVE' }}>Normal: highest bid wins</option>
+      <option value="RESERVE" {{ 'selected' if form.get('auction_type') == 'RESERVE' }}>Reserve: highest bid wins only if it reaches the reserve price</option>
+    </select>
+    <div class="row3">
+      <div><label for="start_price">Starting price (Rs)</label><input id="start_price" type="number" step="any" min="1" name="start_price" value="{{ form.get('start_price','') }}" required></div>
+      <div><label for="min_increment">Minimum increment (Rs)</label><input id="min_increment" type="number" step="any" min="1" name="min_increment" value="{{ form.get('min_increment','500') }}"></div>
+      <div id="reserve-wrap"><label for="reserve_price">Reserve price (Rs)</label><input id="reserve_price" type="number" step="any" min="1" name="reserve_price" value="{{ form.get('reserve_price','') }}"></div>
+    </div>
+    <div class="row">
+      <div><label for="start_time">Start time</label><input id="start_time" type="datetime-local" name="start_time" value="{{ form.get('start_time','') }}"></div>
+      <div><label for="end_time">End time</label><input id="end_time" type="datetime-local" name="end_time" value="{{ form.get('end_time','') }}" required></div>
+    </div>
+    <p class="hint">Start time now (or in the past) creates an ACTIVE auction, a future start creates a SCHEDULED one.
+      When the end time passes, the scheduler job <code>JOB_CLOSE_EXPIRED_AUCTIONS</code> closes it and declares the winner.</p>
+    <p class="mt"><button class="btn btn-accent" type="submit">Create auction</button>
+      <a class="btn btn-light" href="{{ url_for('seller_dashboard') }}">Cancel</a></p>
+  </form>
+</div>
+{% endblock %}

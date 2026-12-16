@@ -1,0 +1,225 @@
+-- =====================================================================
+-- 16_audit_demo.sql	  Run as: SYSTEM @ XEPDB1
+-- Course concept (13): DATABASE and APPLICATION AUDITING
+--   * Application audit trail	: AUCTION.AUDIT_LOG (triggers + AUDIT_PKG)
+--   * Database audit trail	: UNIFIED_AUDIT_TRAIL (policies from script 13)
+-- =====================================================================
+SET DEFINE OFF
+SET LINESIZE 220
+SET PAGESIZE 200
+COLUMN table_name     FORMAT A11
+COLUMN operation      FORMAT A14
+COLUMN app_user       FORMAT A27
+COLUMN audit_id       FORMAT 99999 HEADING ID
+COLUMN at_time	      FORMAT A14
+COLUMN db_user	      FORMAT A10
+COLUMN details	      FORMAT A41
+COLUMN entity_name    FORMAT A12
+COLUMN dbusername     FORMAT A8
+COLUMN action_name    FORMAT A12
+COLUMN object_schema  FORMAT A8
+COLUMN object_name    FORMAT A17
+COLUMN policy	      FORMAT A21
+COLUMN client_program FORMAT A12 TRUNCATED
+COLUMN sql_text       FORMAT A24
+COLUMN event_time     FORMAT A19
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	A. APPLICATION AUDIT (AUCTION.AUDIT_LOG)
+A. APPLICATION AUDIT (AUCTION.AUDIT_LOG)
+PROMPT ====================================================================
+====================================================================
+PROMPT Events by table and operation:
+Events by table and operation:
+SELECT table_name, operation, COUNT(*) AS events
+  FROM auction.audit_log
+ GROUP BY table_name, operation
+ ORDER BY table_name, operation;
+
+TABLE_NAME  OPERATION	       EVENTS
+----------- -------------- ----------
+ALL	    BULK_LOAD		    1
+AUCTIONS    INSERT		    1
+AUCTIONS    PRICE_CHANGE	    2
+AUCTIONS    STATUS_CHANGE	   41
+BIDS	    BLOCKED_CHANGE	    1
+BIDS	    INSERT		    2
+BIDS	    REJECTED_BID	    6
+DELIVERIES  INSERT		   27
+DELIVERIES  UPDATE		   53
+PAYMENTS    INSERT		   28
+PAYMENTS    UPDATE		   27
+PRODUCTS    INSERT		    1
+REVIEWS     DELETE		   22
+REVIEWS     INSERT		   22
+USERS	    LOGIN		    5
+USERS	    LOGIN_FAILED	    1
+
+16 rows selected.
+
+
+PROMPT
+
+PROMPT Latest 20 events (app_user = user logged in on the WEBSITE):
+Latest 20 events (app_user = user logged in on the WEBSITE):
+SELECT audit_id, TO_CHAR(action_time, 'MM-DD HH24:MI:SS') AS at_time,
+       table_name, operation, app_user, details
+  FROM auction.audit_log
+ ORDER BY audit_id DESC
+ FETCH FIRST 20 ROWS ONLY;
+
+    ID AT_TIME	      TABLE_NAME  OPERATION	 APP_USER		     DETAILS
+------ -------------- ----------- -------------- --------------------------- -----------------------------------------
+   241 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   240 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   239 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   238 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   237 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   236 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   235 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   234 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   233 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   232 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   231 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   230 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   229 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   228 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   227 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   226 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   225 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   224 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   223 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+   222 12-17 01:11:53 REVIEWS	  DELETE	 dba:flashback_demo	     Review removed
+
+20 rows selected.
+
+
+PROMPT
+
+PROMPT Security view - rejected bids, failed logins and blocked changes:
+Security view - rejected bids, failed logins and blocked changes:
+SELECT TO_CHAR(action_time, 'YYYY-MM-DD HH24:MI:SS') AS event_time, operation, app_user, details
+  FROM auction.audit_log
+ WHERE operation IN ('REJECTED_BID', 'LOGIN_FAILED', 'BLOCKED_CHANGE', 'ADMIN_BLOCKED', 'CLOSE_FAILED')
+ ORDER BY audit_id DESC
+ FETCH FIRST 15 ROWS ONLY;
+
+EVENT_TIME	    OPERATION	   APP_USER		       DETAILS
+------------------- -------------- --------------------------- -----------------------------------------
+2026-12-17 01:11:39 BLOCKED_CHANGE demo:10_transactions_demo   Attempt to delete bid 297
+2026-12-17 01:11:39 REJECTED_BID   demo:10_transactions_demo   Bidder 12 amount : ORA-20015: Bid too low
+							       . Minimum allowed bid is Rs 3,190,000.
+
+2026-12-17 01:11:39 REJECTED_BID   demo:10_transactions_demo   Bidder 35 amount 6270000: ORA-20012: Your
+								account is blocked.
+
+2026-12-17 01:11:39 REJECTED_BID   demo:10_transactions_demo   Bidder 2 amount 6270000: ORA-20011: Only
+							       buyer accounts can place bids.
+
+2026-12-17 01:11:39 REJECTED_BID   demo:10_transactions_demo   Bidder 12 amount 1: ORA-20015: Bid too lo
+							       w. Minimum allowed bid is Rs 3,190,000.
+
+2026-12-17 01:11:39 REJECTED_BID   demo:10_transactions_demo   Bidder 12 amount 3135000: ORA-20015: Bid
+							       too low. Minimum allowed bid is Rs 3,190,
+							       000.
+
+2026-12-17 01:10:38 REJECTED_BID   12:ahmed.hassan@example.com Bidder 12 amount 1: ORA-20015: Bid too lo
+							       w. Minimum allowed bid is Rs 110,800.
+
+2026-12-17 01:10:36 LOGIN_FAILED   anonymous:web	       Login attempt for laiba.hussain@example.c
+							       om
+
+
+8 rows selected.
+
+
+PROMPT
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	B. DATABASE AUDIT (Oracle Unified Auditing)
+B. DATABASE AUDIT (Oracle Unified Auditing)
+PROMPT ====================================================================
+====================================================================
+PROMPT Generating audited actions as a DBA: change a payment then roll back.
+Generating audited actions as a DBA: change a payment then roll back.
+PROMPT (Unified auditing records the attempt even though the change is undone.)
+(Unified auditing records the attempt even though the change is undone.)
+UPDATE auction.payments SET platform_fee = platform_fee WHERE ROWNUM = 1;
+
+1 row updated.
+
+ROLLBACK;
+
+Rollback complete.
+
+
+SELECT policy_name AS policy, enabled_option, entity_name
+  FROM audit_unified_enabled_policies WHERE policy_name LIKE 'AUCTION%';
+
+POLICY		      ENABLED_OPTION  ENTITY_NAME
+--------------------- --------------- ------------
+AUCTION_DDL_POL       BY USER	      AUCTION
+AUCTION_SENSITIVE_POL BY USER	      ALL USERS
+
+
+PROMPT
+
+PROMPT Audit records for AUCTION objects:
+Audit records for AUCTION objects:
+SELECT TO_CHAR(event_timestamp, 'MM-DD HH24:MI:SS') AS at_time,
+       dbusername, action_name, object_name,
+       unified_audit_policies AS policy,
+       SUBSTR(client_program_name, INSTR(client_program_name, '\', -1) + 1) AS client_program,
+       SUBSTR(sql_text, 1, 24) AS sql_text
+  FROM unified_audit_trail
+ WHERE unified_audit_policies LIKE '%AUCTION%'
+ ORDER BY event_timestamp DESC
+ FETCH FIRST 20 ROWS ONLY;
+
+AT_TIME        DBUSERNA ACTION_NAME  OBJECT_NAME       POLICY		     CLIENT_PROGR SQL_TEXT
+-------------- -------- ------------ ----------------- --------------------- ------------ ------------------------
+12-17 01:11:55 SYSTEM	UPDATE	     PAYMENTS	       AUCTION_SENSITIVE_POL sqlplus.exe  UPDATE auction.payments
+12-17 01:11:54 AUCTION	DROP TABLE   CATEGORIES_BACKUP AUCTION_DDL_POL	     sqlplus.exe  DROP TABLE categories_ba
+12-17 01:11:54 AUCTION	DROP TABLE   CATEGORIES_BACKUP AUCTION_DDL_POL	     sqlplus.exe  DROP TABLE categories_ba
+12-17 01:11:54 AUCTION	CREATE TABLE CATEGORIES_BACKUP AUCTION_DDL_POL	     sqlplus.exe  CREATE TABLE categories_
+12-17 01:11:54 AUCTION	DROP TABLE   CATEGORIES_BACKUP AUCTION_DDL_POL	     sqlplus.exe  DROP TABLE categories_ba
+12-17 01:11:49 AUCTION	CREATE TABLE AUCTION_SNAPSHOTS AUCTION_DDL_POL	     sqlplus.exe  CREATE TABLE auction_sna
+12-17 01:11:49 AUCTION	DROP TABLE   AUCTION_SNAPSHOTS AUCTION_DDL_POL	     sqlplus.exe  DROP TABLE auction_snaps
+12-17 01:11:46 AUCTION	ALTER TABLE  BIDS	       AUCTION_DDL_POL	     sqlplus.exe  ALTER TABLE bids DROP PA
+12-17 01:11:46 AUCTION	ALTER TABLE  BIDS	       AUCTION_DDL_POL	     sqlplus.exe  ALTER TABLE bids ENABLE
+12-17 01:11:46 AUCTION	ALTER TABLE  BIDS	       AUCTION_DDL_POL	     sqlplus.exe  ALTER TABLE bids DISABLE
+12-17 01:11:39 AUCTION	DELETE	     BIDS	       AUCTION_SENSITIVE_POL sqlplus.exe  DELETE FROM BIDS WHERE A
+12-17 01:10:41 AUCTION	UPDATE	     PAYMENTS	       AUCTION_SENSITIVE_POL python.ex	  UPDATE PAYMENTS SET STAT
+12-15 03:49:05 AUCTION	UPDATE	     PAYMENTS	       AUCTION_SENSITIVE_POL python.ex	  UPDATE PAYMENTS SET STAT
+12-15 03:47:39 AUCTION	UPDATE	     USERS	       AUCTION_SENSITIVE_POL python.ex	  UPDATE USERS SET STATUS
+12-15 03:18:47 SYSTEM	UPDATE	     PAYMENTS	       AUCTION_SENSITIVE_POL sqlplus.exe  UPDATE auction.payments
+12-15 03:18:46 AUCTION	DROP TABLE   CATEGORIES_BACKUP AUCTION_DDL_POL	     sqlplus.exe  DROP TABLE categories_ba
+12-15 03:18:46 AUCTION	DROP TABLE   CATEGORIES_BACKUP AUCTION_DDL_POL	     sqlplus.exe  DROP TABLE categories_ba
+12-15 03:18:46 AUCTION	CREATE TABLE CATEGORIES_BACKUP AUCTION_DDL_POL	     sqlplus.exe  CREATE TABLE categories_
+12-15 03:18:46 AUCTION	DROP TABLE   CATEGORIES_BACKUP AUCTION_DDL_POL	     sqlplus.exe  DROP TABLE categories_ba
+12-15 03:15:37 SYSTEM	UPDATE	     PAYMENTS	       AUCTION_SENSITIVE_POL sqlplus.exe  UPDATE auction.payments
+
+20 rows selected.
+
+
+PROMPT
+
+PROMPT Failed logons recorded by the built-in ORA_LOGON_FAILURES policy:
+Failed logons recorded by the built-in ORA_LOGON_FAILURES policy:
+SELECT TO_CHAR(event_timestamp, 'YYYY-MM-DD HH24:MI:SS') AS event_time, dbusername,
+       action_name, return_code
+  FROM unified_audit_trail
+ WHERE action_name = 'LOGON' AND return_code <> 0
+ ORDER BY event_timestamp DESC
+ FETCH FIRST 5 ROWS ONLY;
+
+EVENT_TIME	    DBUSERNA ACTION_NAME  RETURN_CODE
+------------------- -------- ------------ -----------
+2026-10-17 16:47:14 SYSTEM   LOGON		 1017
+2026-10-17 16:47:04 SYSTEM   LOGON		 1017
+2026-10-10 18:29:35 SYSTEM   LOGON		 1017
+2026-10-10 18:29:24 SYSTEM   LOGON		 1017
+2026-10-10 18:29:19 SYSTEM   LOGON		 1017
+

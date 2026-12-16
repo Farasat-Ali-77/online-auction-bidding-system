@@ -1,0 +1,26 @@
+Workflow test
+  [PASS]  1. seller adds a product (APP_PKG.ADD_PRODUCT)
+  [PASS]  2. reserve below start price is rejected: Product added. Now create an auction for it. | Reserve price must be at least the starting price.
+  [PASS]  3. seller creates RESERVE auction (AUCTION_PKG.CREATE_AUCTION) -> ACTIVE
+  [PASS]  4. bid below start price rejected: Bid too low. Minimum allowed bid is Rs 50,000.
+  [PASS]  5. first bid at start price accepted
+  [PASS]  6. bid below current+increment rejected: Bid too low. Minimum allowed bid is Rs 51,000.
+  [PASS]  7. higher bid accepted
+  [PASS]  8. seller account cannot bid (role check) -> HTTP 403
+  [PASS]  9. buyer1 outbids buyer2 above the reserve
+  [PASS] 10. auction price/bid count updated: 70000.0 / 3
+  [PASS] 11. product cannot be edited after bidding: A product cannot be edited after bidding has started.
+  [PASS] 12. admin closes auction -> Auction #83 closed: SOLD, winner Zara Malik
+  [PASS] 13. payment created: amount 70000.0, fee 2900.0, payout 67100
+  [PASS] 14. bid on closed auction rejected: This auction is closed.
+  [PASS] 15. review before payment rejected: You can review the seller after completing the payment.
+  [PASS] 16. another buyer cannot open this payment -> 404
+  [PASS] 17. winner pays (mock) -> payment PAID + delivery PENDING
+  [PASS] 18. cannot skip PENDING -> DELIVERED: Delivery can only move PENDING -> SHIPPED -> DELIVERED.
+  [PASS] 19. seller marks shipped then delivered
+  [PASS] 20. winner reviews seller
+  [PASS] 21. second review rejected (unique constraint -> friendly message)
+  [PASS] 22. audit log recorded 12 events (5 kinds) for this auction
+  [PASS] 23. audit shows the WEB user (CLIENT_IDENTIFIER): 13:zara.malik@example.com
+
+ALL 23 WORKFLOW STEPS PASSED  (auction #83)

@@ -1,0 +1,41 @@
+Anonymous
+  OK  200 /
+  OK  200 /?q=phone
+  OK  200 /?category=4&sort=price_high
+  OK  200 /auction/41
+  OK  200 /auction/1
+  OK  200 /api/auction/41
+  OK  200 /seller/2
+  OK  200 /login
+  OK  200 /register
+  OK  302 /buyer
+Buyer
+  OK  200 /
+  OK  200 /buyer
+  OK  200 /auction/41
+  OK  403 /admin
+Seller
+  OK  200 /seller
+  OK  200 /seller/product/new
+Admin
+  OK  200 /admin
+  OK  200 /admin/users
+  OK  200 /admin/users?role=BUYER
+  OK  200 /admin/auctions
+  OK  200 /admin/auctions?status=CLOSED
+  OK  200 /admin/audit
+  OK  200 /admin/audit?op=LOGIN
+  OK  200 /admin/reports/bids_per_auction
+  OK  200 /admin/reports/completed
+  OK  200 /admin/reports/sellers
+  OK  200 /admin/reports/categories
+  OK  200 /admin/reports/mv_stats
+  OK  200 /admin/reports/rollup
+  OK  200 /admin/reports/never_bid
+  OK  200 /admin/reports/interested
+  OK  200 /admin/reports/engaged
+  OK  200 /admin/reports/above_avg
+  OK  200 /admin/reports/outbid
+  OK  200 /admin/reports/fragments
+
+ALL PAGES OK

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Users</h1></div></div>
+{% include "_admin_tabs.html" %}
+<div class="filters">
+  {% for r in ['', 'BUYER', 'SELLER', 'ADMIN'] %}
+    <a class="chip {{ 'active' if role == r }}" href="{{ url_for('admin_users', role=r) }}">{{ r|title if r else 'All' }}</a>
+  {% endfor %}
+</div>
+<div class="table-wrap"><table>
+  <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>City</th><th>Phone</th><th>Bids</th><th>Products</th><th>Joined</th><th>Status</th><th></th></tr>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.user_id }}</td><td>{{ u.full_name }}</td><td class="small">{{ u.email }}</td>
+    <td><span class="role-tag role-{{ u.role|lower }}">{{ u.role }}</span></td>
+    <td>{{ u.city|title }}</td><td class="small">{{ u.phone or '' }}</td>
+    <td>{{ u.bids }}</td><td>{{ u.products }}</td><td class="small">{{ u.created_at|dt('%d %b %Y') }}</td>
+    <td><span class="badge {{ 'b-active' if u.status == 'ACTIVE' else 'b-blocked' }}">{{ u.status }}</span></td>
+    <td>{% if u.role != 'ADMIN' %}
+      <form method="post" action="{{ url_for('admin_user_status', user_id=u.user_id, role=role) }}" data-confirm="{{ 'Block' if u.status == 'ACTIVE' else 'Unblock' }} {{ u.full_name }}?">
+        <input type="hidden" name="status" value="{{ 'BLOCKED' if u.status == 'ACTIVE' else 'ACTIVE' }}">
+        <button class="btn btn-sm {{ 'btn-danger' if u.status == 'ACTIVE' else 'btn-ok' }}" type="submit">{{ 'Block' if u.status == 'ACTIVE' else 'Unblock' }}</button>
+      </form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

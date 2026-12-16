@@ -1,0 +1,25 @@
+RMAN RESTORE / RECOVERY  (documented procedure - do NOT run during normal use)
+================================================================================
+Scenario: a datafile of XEPDB1 is lost or corrupted.
+
+  rman target /
+  RMAN> SHUTDOWN IMMEDIATE;
+  RMAN> STARTUP MOUNT;
+  RMAN> RESTORE DATABASE;          -- copies datafiles back from the backup pieces
+  RMAN> RECOVER DATABASE;          -- NOARCHIVELOG: only up to the backup time
+  RMAN> ALTER DATABASE OPEN RESETLOGS;   -- only needed if control file was restored
+  RMAN> ALTER PLUGGABLE DATABASE ALL OPEN;
+
+To enable point-in-time recovery (ARCHIVELOG mode) - run as SYSDBA in SQL*Plus:
+  SHUTDOWN IMMEDIATE
+  STARTUP MOUNT
+  ALTER DATABASE ARCHIVELOG;
+  ALTER DATABASE OPEN;
+  ALTER PLUGGABLE DATABASE ALL OPEN;
+After that, "BACKUP DATABASE PLUS ARCHIVELOG;" works while the database is open.
+
+Backup strategy used in the project
+  * Logical  : Data Pump schema export  (export_schema.bat)   - daily
+  * Physical : RMAN compressed backup   (rman_backup.rman)    - weekly
+  * User errors: Flashback Query / Flashback Table / Recycle bin
+                 (flashback_recovery_demo.sql) - no restore needed

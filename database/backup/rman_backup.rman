@@ -1,0 +1,30 @@
+# =====================================================================
+# rman_backup.rman  -  PHYSICAL backup of the whole XE database with RMAN
+#
+# The XE database runs in NOARCHIVELOG mode, so RMAN can only take a
+# CONSISTENT (cold) backup: the database is shut down and mounted, backed
+# up, then opened again. (In ARCHIVELOG mode the same BACKUP command could
+# run while the database is open = hot backup.)
+#
+# Run from an Administrator command prompt (OS authentication as SYSDBA):
+#     rman target / cmdfile="D:\DBA LAB PROJECT\database\backup\rman_backup.rman"
+# The website and SQL Developer will be disconnected for about 1-2 minutes.
+# =====================================================================
+SHOW ALL;
+REPORT SCHEMA;
+
+SHUTDOWN IMMEDIATE;
+STARTUP MOUNT;
+
+BACKUP AS COMPRESSED BACKUPSET DATABASE
+  FORMAT 'D:\DBA LAB PROJECT\database\backup\rman\db_%U.bkp'
+  TAG 'AUCTION_PROJECT_FULL';
+BACKUP CURRENT CONTROLFILE
+  FORMAT 'D:\DBA LAB PROJECT\database\backup\rman\ctl_%U.bkp';
+
+ALTER DATABASE OPEN;
+ALTER PLUGGABLE DATABASE ALL OPEN;
+
+LIST BACKUP SUMMARY;
+# Check that the backup can be used for a restore (reads it, restores nothing)
+RESTORE DATABASE VALIDATE;

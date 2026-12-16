@@ -1,0 +1,157 @@
+-- =====================================================================
+-- flashback_recovery_demo.sql	    Run as: AUCTION
+-- RECOVERY from user errors without restoring a backup:
+--   A. Flashback QUERY   - read data as it was before an accidental change
+--   B. Flashback TABLE   - rewind a table to a past timestamp
+--   C. Recycle bin	  - FLASHBACK TABLE ... TO BEFORE DROP
+-- Uses undo data (UNDO_RETENTION) and the recycle bin; works in XE.
+-- =====================================================================
+SET DEFINE OFF
+SET LINESIZE 160
+SET PAGESIZE 100
+SET SERVEROUTPUT ON
+COLUMN comments FORMAT A50
+COLUMN original_name FORMAT A20
+COLUMN object_name FORMAT A32
+
+-- audit trail attributes the demo's changes to this name (see AUDIT_PKG.CURRENT_APP_USER)
+EXEC DBMS_SESSION.SET_IDENTIFIER('dba:flashback_demo')
+
+PL/SQL procedure successfully completed.
+
+VARIABLE t_before VARCHAR2(30)
+EXEC :t_before := TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD HH24:MI:SS.FF')
+
+PL/SQL procedure successfully completed.
+
+EXEC DBMS_SESSION.SLEEP(2)
+
+PL/SQL procedure successfully completed.
+
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	A + B.	Accidental DELETE of all reviews, then recovery
+A + B.	Accidental DELETE of all reviews, then recovery
+PROMPT ====================================================================
+====================================================================
+SELECT COUNT(*) AS reviews_before FROM reviews;
+
+REVIEWS_BEFORE
+--------------
+	    22
+
+
+DELETE FROM reviews;
+
+22 rows deleted.
+
+COMMIT;
+
+Commit complete.
+
+PROMPT !!! All reviews deleted and COMMITTED
+!!! All reviews deleted and COMMITTED
+SELECT COUNT(*) AS reviews_now FROM reviews;
+
+REVIEWS_NOW
+-----------
+	  0
+
+
+PROMPT
+
+PROMPT A. Flashback QUERY - the rows are still visible "AS OF" the earlier time:
+A. Flashback QUERY - the rows are still visible "AS OF" the earlier time:
+SELECT COUNT(*) AS reviews_as_of_before
+  FROM reviews AS OF TIMESTAMP TO_TIMESTAMP(:t_before, 'YYYY-MM-DD HH24:MI:SS.FF');
+
+REVIEWS_AS_OF_BEFORE
+--------------------
+		  22
+
+SELECT review_id, rating, comments
+  FROM reviews AS OF TIMESTAMP TO_TIMESTAMP(:t_before, 'YYYY-MM-DD HH24:MI:SS.FF')
+ WHERE ROWNUM <= 5;
+
+ REVIEW_ID     RATING COMMENTS
+---------- ---------- --------------------------------------------------
+	 1	    5 Product was fine but delivery took long.
+	 2	    5 Excellent condition, thank you!
+	 3	    4 Slight scratches not mentioned in the listing.
+	 4	    5 Excellent condition, thank you!
+	 5	    5 Product was fine but delivery took long.
+
+
+PROMPT
+
+PROMPT B. Flashback TABLE - rewind REVIEWS (needs ROW MOVEMENT, enabled in 01_schema.sql):
+B. Flashback TABLE - rewind REVIEWS (needs ROW MOVEMENT, enabled in 01_schema.sql):
+BEGIN
+  EXECUTE IMMEDIATE 'FLASHBACK TABLE reviews TO TIMESTAMP TO_TIMESTAMP(''' || :t_before ||
+		    ''', ''YYYY-MM-DD HH24:MI:SS.FF'')';
+END;
+/
+
+PL/SQL procedure successfully completed.
+
+SELECT COUNT(*) AS reviews_after_flashback FROM reviews;
+
+REVIEWS_AFTER_FLASHBACK
+-----------------------
+		     22
+
+
+PROMPT
+
+PROMPT ====================================================================
+====================================================================
+PROMPT	C.  Accidental DROP TABLE, then FLASHBACK ... TO BEFORE DROP
+C.  Accidental DROP TABLE, then FLASHBACK ... TO BEFORE DROP
+PROMPT ====================================================================
+====================================================================
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE categories_backup PURGE'; EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+
+PL/SQL procedure successfully completed.
+
+CREATE TABLE categories_backup AS SELECT * FROM categories;
+
+Table created.
+
+SELECT COUNT(*) AS rows_in_copy FROM categories_backup;
+
+ROWS_IN_COPY
+------------
+	  10
+
+
+DROP TABLE categories_backup;
+
+Table dropped.
+
+PROMPT !!! Table dropped. It is now in the recycle bin:
+!!! Table dropped. It is now in the recycle bin:
+SELECT object_name, original_name, operation, droptime FROM user_recyclebin
+ WHERE original_name = 'CATEGORIES_BACKUP';
+
+OBJECT_NAME			 ORIGINAL_NAME	      OPERATION DROPTIME
+-------------------------------- -------------------- --------- -------------------
+BIN$a99KnGYlSV2aG8/16u6hwg==$0	 CATEGORIES_BACKUP    DROP	2026-12-17:01:11:54
+
+
+FLASHBACK TABLE categories_backup TO BEFORE DROP;
+
+Flashback complete.
+
+SELECT COUNT(*) AS rows_after_undrop FROM categories_backup;
+
+ROWS_AFTER_UNDROP
+-----------------
+	       10
+
+
+DROP TABLE categories_backup PURGE;
+
+Table dropped.
+

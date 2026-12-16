@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#fff}
+#c{width:1400px;padding:24px 28px;box-sizing:border-box}
+h1{margin:0 0 16px;color:#1f3a5f;font-size:22px}
+.tiers{display:grid;grid-template-columns:260px 40px 340px 40px 1fr;align-items:stretch}
+.tier{border:2px solid #1f3a5f;border-radius:10px;padding:12px 14px;background:#f8fafc}
+.tier h2{margin:0 0 4px;font-size:16px;color:#1f3a5f}
+.tier .sub{color:#667085;font-size:12px;margin-bottom:10px}
+.box{background:#fff;border:1px solid #cfd8e3;border-radius:7px;padding:7px 9px;margin-bottom:8px;font-size:12.5px}
+.box b{color:#1b2330}
+.box span{display:block;color:#667085;font-size:11.5px}
+.arrow{display:flex;align-items:center;justify-content:center;color:#1f3a5f;font-size:26px;font-weight:700}
+.db{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.db .box{margin:0}
+.hl{border-color:#e8833a;background:#fff8f2}
+.sites{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.site{border:1.5px dashed #6941c6;border-radius:7px;padding:6px 8px;font-size:11.5px;background:#faf7ff}
+.site b{color:#6941c6}
+.foot{margin-top:12px;font-size:12px;color:#475467}
+</style></head><body><div id="c">
+<h1>System Architecture: Online Auction and Bidding System</h1>
+<div class="tiers">
+  <div class="tier"><h2>Presentation tier</h2><div class="sub">Web browser (HTML, CSS, JavaScript)</div>
+    <div class="box"><b>Public pages</b><span>live auctions, search, filters, auction detail, bid history</span></div>
+    <div class="box"><b>Buyer</b><span>bid, watchlist, won items, mock payment, review</span></div>
+    <div class="box"><b>Seller</b><span>products, create auction, sales, delivery status</span></div>
+    <div class="box"><b>Administrator</b><span>users, auctions, reports, audit log, jobs</span></div>
+    <div class="box"><b>app.js</b><span>countdown timers; polls /api/auction/&lt;id&gt; every 5 s</span></div>
+  </div>
+  <div class="arrow">⇄</div>
+  <div class="tier"><h2>Application tier</h2><div class="sub">Python 3.13 + Flask (app/app.py, app/db.py)</div>
+    <div class="box"><b>Routes &amp; templates</b><span>Jinja2 pages per role, role-based access decorator</span></div>
+    <div class="box"><b>Session &amp; passwords</b><span>Werkzeug password hashing, Flask session</span></div>
+    <div class="box hl"><b>python-oracledb connection pool</b><span>sets CLIENT_IDENTIFIER = "user_id:email" on every request so the database audit knows the web user</span></div>
+    <div class="box"><b>No business rules in Python</b><span>calls AUCTION_PKG / APP_PKG procedures; ORA-20xxx errors are shown to the user as messages</span></div>
+  </div>
+  <div class="arrow">⇄</div>
+  <div class="tier"><h2>Data tier: Oracle Database 21c XE (XEPDB1)</h2><div class="sub">schema AUCTION + site schemas SITE_KHI / SITE_LHR / SITE_ISB</div>
+    <div class="db">
+      <div class="box"><b>10 tables</b><span>PK / FK / UNIQUE / CHECK constraints, identity keys, virtual column</span></div>
+      <div class="box hl"><b>BIDS: interval partitioned</b><span>one partition per month, local indexes</span></div>
+      <div class="box hl"><b>AUCTION_PKG</b><span>create, place_bid (SELECT FOR UPDATE), close, declare winner, fee</span></div>
+      <div class="box"><b>APP_PKG / AUDIT_PKG</b><span>register, products, payment, delivery, review; autonomous audit</span></div>
+      <div class="box hl"><b>Object types</b><span>AUCTION_TYPE → NORMAL_ / RESERVE_AUCTION_TYPE (overriding)</span></div>
+      <div class="box"><b>11 triggers</b><span>audit trail, immutable bids, data cleaning</span></div>
+      <div class="box"><b>Views + MV_AUCTION_STATS</b><span>reports; materialized view refreshed by job</span></div>
+      <div class="box"><b>DBMS_SCHEDULER jobs</b><span>close expired auctions (1 min), refresh MV (15 min)</span></div>
+      <div class="box"><b>Unified auditing</b><span>AUCTION_SENSITIVE_POL, AUCTION_DDL_POL</span></div>
+      <div class="box"><b>Backup / recovery</b><span>Data Pump, Flashback, RMAN script</span></div>
+    </div>
+    <div class="sites">
+      <div class="site"><b>SITE_KHI</b> (Karachi)<br>USERS_KHI, AUCTIONS_KHI fragments<br>CATEGORIES_REP (fast-refresh MV)</div>
+      <div class="site"><b>SITE_LHR</b> (Lahore)<br>USERS_LHR, AUCTIONS_LHR fragments<br>CATEGORIES_REP (fast-refresh MV)</div>
+      <div class="site"><b>SITE_ISB</b> (Islamabad)<br>USERS_ISB, AUCTIONS_ISB fragments<br>CATEGORIES_REP (fast-refresh MV)</div>
+    </div>
+  </div>
+</div>
+<div class="foot">Data loading: CSV → SQL*Loader (database/loader/*.ctl) · Extraction: SQL*Plus CSV/JSON spool and Data Pump QUERY export · Sites connect to the central schema through database links (loopback in one XE instance).</div>
+</div></body></html>

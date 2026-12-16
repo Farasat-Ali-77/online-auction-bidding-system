@@ -1,0 +1,96 @@
+Dropping old AUCTION_RESTORE (if any)...
+
+Import: Release 21.0.0.0.0 - Production on Thu Dec 17 01:16:21 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+Connected to: Oracle Database 21c Express Edition Release 21.0.0.0.0 - Production
+Master table "SYSTEM"."SYS_IMPORT_FULL_01" successfully loaded/unloaded
+Starting "SYSTEM"."SYS_IMPORT_FULL_01":  system/********@//localhost:1521/XEPDB1 parfile=import_restore.par 
+Processing object type SCHEMA_EXPORT/USER
+Processing object type SCHEMA_EXPORT/SYSTEM_GRANT
+Processing object type SCHEMA_EXPORT/ROLE_GRANT
+Processing object type SCHEMA_EXPORT/DEFAULT_ROLE
+Processing object type SCHEMA_EXPORT/TABLESPACE_QUOTA
+Processing object type SCHEMA_EXPORT/PRE_SCHEMA/PROCACT_SCHEMA
+Processing object type SCHEMA_EXPORT/TYPE/TYPE_SPEC
+Processing object type SCHEMA_EXPORT/TABLE/TABLE
+Processing object type SCHEMA_EXPORT/TABLE/TABLE_DATA
+. . imported "AUCTION_RESTORE"."AUDIT_LOG"               33.03 KB     240 rows
+. . imported "AUCTION_RESTORE"."PRODUCTS"                25.13 KB      71 rows
+. . imported "AUCTION_RESTORE"."USERS"                   16.96 KB      35 rows
+. . imported "AUCTION_RESTORE"."AUCTIONS"                16.54 KB      63 rows
+. . imported "AUCTION_RESTORE"."PAYMENTS"                11.88 KB      28 rows
+. . imported "AUCTION_RESTORE"."DELIVERIES"              9.859 KB      27 rows
+. . imported "AUCTION_RESTORE"."REVIEWS"                 9.023 KB      22 rows
+. . imported "AUCTION_RESTORE"."BIDS":"SYS_P1288"        9.132 KB      76 rows
+. . imported "AUCTION_RESTORE"."BIDS":"SYS_P1292"        9.078 KB      73 rows
+. . imported "AUCTION_RESTORE"."BIDS":"SYS_P1291"        8.492 KB      51 rows
+. . imported "AUCTION_RESTORE"."BIDS":"SYS_P1290"        8.328 KB      44 rows
+. . imported "AUCTION_RESTORE"."BIDS":"SYS_P1293"        7.953 KB      29 rows
+. . imported "AUCTION_RESTORE"."BIDS":"SYS_P1287"        7.578 KB      14 rows
+. . imported "AUCTION_RESTORE"."BIDS":"SYS_P1289"        7.476 KB      10 rows
+. . imported "AUCTION_RESTORE"."WATCHLIST"               6.835 KB      53 rows
+. . imported "AUCTION_RESTORE"."CATEGORIES"              6.468 KB      10 rows
+. . imported "AUCTION_RESTORE"."BIDS":"P_BIDS_BEFORE_2026"      0 KB       0 rows
+. . imported "AUCTION_RESTORE"."MLOG$_CATEGORIES"            0 KB       0 rows
+. . imported "AUCTION_RESTORE"."MV_AUCTION_STATS"        10.23 KB      28 rows
+Processing object type SCHEMA_EXPORT/TABLE/COMMENT
+Processing object type SCHEMA_EXPORT/TABLE/IDENTITY_COLUMN
+Processing object type SCHEMA_EXPORT/PACKAGE/PACKAGE_SPEC
+Processing object type SCHEMA_EXPORT/PACKAGE/COMPILE_PACKAGE/PACKAGE_SPEC/ALTER_PACKAGE_SPEC
+Processing object type SCHEMA_EXPORT/VIEW/VIEW
+Processing object type SCHEMA_EXPORT/PACKAGE/PACKAGE_BODY
+Processing object type SCHEMA_EXPORT/TYPE/TYPE_BODY
+Processing object type SCHEMA_EXPORT/TABLE/INDEX/INDEX
+Processing object type SCHEMA_EXPORT/TABLE/INDEX/FUNCTIONAL_INDEX/INDEX
+Processing object type SCHEMA_EXPORT/TABLE/CONSTRAINT/CONSTRAINT
+Processing object type SCHEMA_EXPORT/TABLE/INDEX/STATISTICS/INDEX_STATISTICS
+Processing object type SCHEMA_EXPORT/TABLE/INDEX/STATISTICS/FUNCTIONAL_INDEX/INDEX_STATISTICS
+Processing object type SCHEMA_EXPORT/TABLE/CONSTRAINT/REF_CONSTRAINT
+Processing object type SCHEMA_EXPORT/TABLE/TRIGGER
+Processing object type SCHEMA_EXPORT/TABLE/STATISTICS/TABLE_STATISTICS
+Processing object type SCHEMA_EXPORT/STATISTICS/MARKER
+Processing object type SCHEMA_EXPORT/TABLE/POST_TABLE_ACTION
+Processing object type SCHEMA_EXPORT/MATERIALIZED_VIEW
+Processing object type SCHEMA_EXPORT/TABLE/MATERIALIZED_VIEW_LOG
+Job "SYSTEM"."SYS_IMPORT_FULL_01" successfully completed at Thu Dec 17 01:17:39 2026 elapsed 0 00:01:12
+
+
+PL/SQL procedure successfully completed.
+
+
+=== Row counts: AUCTION (live) vs AUCTION_RESTORE (restored from dump) ===
+
+TABLE_NAME	LIVE_ROWS RESTORED_ROWS
+-------------- ---------- -------------
+USERS		       35	     35
+PRODUCTS	       71	     71
+AUCTIONS	       63	     63
+BIDS		      297	    297
+PAYMENTS	       28	     28
+DELIVERIES	       27	     27
+REVIEWS 	       22	     22
+
+7 rows selected.
+
+=== Restored objects by type ===
+
+OBJECT_TYPE		   OBJECTS	VALID
+----------------------- ---------- ----------
+INDEX				28	   28
+INDEX PARTITION 		16	   16
+MATERIALIZED VIEW		 1	    1
+PACKAGE 			 3	    3
+PACKAGE BODY			 3	    3
+SEQUENCE			 9	    9
+TABLE				13	   13
+TABLE PARTITION 		 8	    8
+TRIGGER 			11	   11
+TYPE				 3	    3
+TYPE BODY			 3	    3
+VIEW				 7	    7
+
+12 rows selected.
+
